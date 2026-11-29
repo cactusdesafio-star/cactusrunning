@@ -9,7 +9,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS sessoes (sid TEXT PRIMARY KEY, dados TEXT NOT NULL, expira INTEGER NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS admins (
      id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
-     senha_hash TEXT NOT NULL, criado_em TEXT DEFAULT (datetime('now')))`,
+     senha_hash TEXT NOT NULL, papel TEXT NOT NULL DEFAULT 'admin', criado_em TEXT DEFAULT (datetime('now')))`,
   `CREATE TABLE IF NOT EXISTS midias (
      id INTEGER PRIMARY KEY AUTOINCREMENT, mime TEXT NOT NULL, dados TEXT NOT NULL, privado INTEGER NOT NULL DEFAULT 0,
      criado_em TEXT DEFAULT (datetime('now')))`,
@@ -51,6 +51,9 @@ const SCHEMA = [
 
 async function migrar() {
   for (const sql of SCHEMA) await db.execute(sql);
+  // bancos criados antes da coluna "papel"
+  const cols = (await db.execute('PRAGMA table_info(admins)')).rows.map((r) => r.name);
+  if (!cols.includes('papel')) await db.execute("ALTER TABLE admins ADD COLUMN papel TEXT NOT NULL DEFAULT 'admin'");
 }
 
 async function q(sql, args = []) {

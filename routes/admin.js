@@ -8,6 +8,11 @@ const mp = require('../src/mercadopago');
 const router = express.Router();
 
 const precisaAdmin = (req, res, next) => (req.session.adminId ? next() : res.redirect('/admin/entrar'));
+const precisaMaster = (req, res, next) => {
+  if (res.locals.admin && res.locals.admin.papel === 'master') return next();
+  req.flash('erro', 'Só o usuário master pode gerenciar os acessos.');
+  res.redirect('/admin/configuracoes');
+};
 const render = (res, view, dados) => res.render('admin/' + view, { painel: true, ...dados });
 
 async function salvarImagem(dataUrl) {
@@ -315,7 +320,7 @@ router.post('/avisos/:id/excluir', async (req, res, next) => {
 // ---------- Configurações e Mercado Pago ----------
 router.get('/configuracoes', async (req, res, next) => {
   try {
-    const admins = await q('SELECT id, nome, email, criado_em FROM admins ORDER BY id');
+    const admins = res.locals.admin.papel === 'master' ? await q('SELECT id, nome, email, papel, criado_em FROM admins ORDER BY papel DESC, id') : [];
     render(res, 'configuracoes', { titulo: 'Configurações', mpConta: await mp.conta(), oauth: mp.oauthDisponivel(), taxas: await u.taxas(), admins, baseUrl: process.env.BASE_URL || '' });
   } catch (e) { next(e); }
 });
@@ -344,16 +349,24 @@ router.post('/configuracoes/taxas', async (req, res) => {
   else req.flash('erro', 'Informe taxas válidas.');
   res.redirect('/admin/configuracoes');
 });
-router.post('/administradores', async (req, res) => {
+router.post('/administradores', precisaMaster, async (req, res) => {
   const email = String(req.body.email || '').trim().toLowerCase(), senha = String(req.body.senha || '');
   if (!req.body.nome || !/^[^\s@]+@[^\s@]+$/.test(email) || senha.length < 6) req.flash('erro', 'Preencha nome, e-mail e uma senha de pelo menos 6 caracteres.');
   else if (await one('SELECT id FROM admins WHERE email = ?', [email])) req.flash('erro', 'Esse e-mail já é administrador.');
-  else { await run('INSERT INTO admins (nome, email, senha_hash) VALUES (?, ?, ?)', [req.body.nome.trim(), email, await bcrypt.hash(senha, 10)]); req.flash('ok', 'Administrador adicionado.'); }
+  else { await run("INSERT INTO admins (nome, email, senha_hash, papel) VALUES (?, ?, ?, 'admin')", [req.body.nome.trim(), email, await bcrypt.hash(senha, 10)]); req.flash('ok', 'Acesso criado. Envie o e-mail e a senha para a pessoa.'); }
   res.redirect('/admin/configuracoes');
 });
-router.post('/administradores/:id/excluir', async (req, res) => {
-  if (Number(req.params.id) === req.session.adminId) req.flash('erro', 'Você não pode remover a si mesmo.');
-  else { await run('DELETE FROM admins WHERE id = ?', [Number(req.params.id)]); req.flash('ok', 'Administrador removido.'); }
+router.post('/administradores/:id/excluir', precisaMaster, async (req, res) => {
+  const alvo = await one('SELECT id, papel FROM admins WHERE id = ?', [Number(req.params.id)]);
+  if (!alvo || alvo.papel === 'master') req.flash('erro', 'O usuário master não pode ser removido.');
+  else { await run('DELETE FROM admins WHERE id = ?', [alvo.id]); req.flash('ok', 'Acesso removido.'); }
+  res.redirect('/admin/configuracoes');
+});
+router.post('/administradores/:id/senha', precisaMaster, async (req, res) => {
+  const alvo = await one('SELECT id, papel FROM admins WHERE id = ?', [Number(req.params.id)]);
+  if (!alvo || alvo.papel === 'master') req.flash('erro', 'Use "Minha senha" para trocar a senha do master.');
+  else if (String(req.body.senha || '').length < 6) req.flash('erro', 'A nova senha precisa ter pelo menos 6 caracteres.');
+  else { await run('UPDATE admins SET senha_hash = ? WHERE id = ?', [await bcrypt.hash(req.body.senha, 10), alvo.id]); req.flash('ok', 'Senha do acesso redefinida.'); }
   res.redirect('/admin/configuracoes');
 });
 router.post('/minha-senha', async (req, res) => {

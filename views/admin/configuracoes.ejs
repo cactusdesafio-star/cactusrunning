@@ -26,16 +26,32 @@
     </form>
   </div>
   <aside style="display:flex;flex-direction:column;gap:18px">
+    <% if (admin.papel === 'master') { %>
     <section class="card">
-      <h2 style="font-size:20px;margin-bottom:10px">Administradores</h2>
-      <% admins.forEach(a => { %><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #ECF0E6"><span><b><%= a.nome %></b><div class="dica" style="margin:0"><%= a.email %></div></span><% if (a.id !== admin.id) { %><form method="post" action="/admin/administradores/<%= a.id %>/excluir" data-confirmar="Remover este administrador?"><button class="btn pq perigo">Remover</button></form><% } %></div><% }) %>
+      <h2 style="font-size:20px;margin-bottom:4px">Acessos ao painel</h2>
+      <p class="dica" style="margin-top:0">Só você (master) vê esta área. Crie aqui o acesso de cada pessoa da organização.</p>
+      <% admins.forEach(a => { %>
+      <div style="padding:10px 0;border-bottom:1px solid #ECF0E6">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+          <span><b><%= a.nome %></b> <span class="st <%= a.papel === 'master' ? 'enviada' : 'correndo' %>"><%= a.papel === 'master' ? 'Master' : 'Organização' %></span><div class="dica" style="margin:0"><%= a.email %></div></span>
+          <% if (a.papel !== 'master') { %><form method="post" action="/admin/administradores/<%= a.id %>/excluir" data-confirmar="Remover o acesso de <%= a.nome %>?"><button class="btn pq perigo">Remover</button></form><% } %>
+        </div>
+        <% if (a.papel !== 'master') { %>
+        <form method="post" action="/admin/administradores/<%= a.id %>/senha" style="display:flex;gap:8px;margin-top:8px">
+          <input name="senha" type="password" minlength="6" required placeholder="Nova senha" autocomplete="new-password" aria-label="Nova senha de <%= a.nome %>" style="min-height:38px">
+          <button class="btn pq claro">Redefinir</button>
+        </form><% } %>
+      </div>
+      <% }) %>
       <form method="post" action="/admin/administradores" style="margin-top:14px">
+        <h3 style="font-size:17px;margin-bottom:10px">Novo acesso</h3>
         <div class="campo"><label for="anome">Nome</label><input id="anome" name="nome" required></div>
         <div class="campo"><label for="aemail">E-mail</label><input id="aemail" name="email" type="email" required></div>
         <div class="campo"><label for="asenha">Senha inicial</label><input id="asenha" name="senha" type="password" minlength="6" required autocomplete="new-password"></div>
-        <button class="btn claro cheio">Adicionar administrador</button>
+        <button class="btn claro cheio">Criar acesso</button>
       </form>
     </section>
+    <% } %>
     <form class="card" method="post" action="/admin/minha-senha">
       <h2 style="font-size:20px;margin-bottom:10px">Minha senha</h2>
       <div class="campo"><label for="atual">Senha atual</label><input id="atual" name="atual" type="password" required autocomplete="current-password"></div>

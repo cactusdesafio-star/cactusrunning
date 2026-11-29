@@ -37,7 +37,7 @@ app.use(async (req, res, next) => {
     res.locals.flash = req.session.flash || null;
     delete req.session.flash;
     res.locals.atleta = req.session.atletaId ? await one('SELECT id, nome, email, cpf, whatsapp FROM atletas WHERE id = ?', [req.session.atletaId]) : null;
-    res.locals.admin = req.session.adminId ? await one('SELECT id, nome, email FROM admins WHERE id = ?', [req.session.adminId]) : null;
+    res.locals.admin = req.session.adminId ? await one('SELECT id, nome, email, papel FROM admins WHERE id = ?', [req.session.adminId]) : null;
     res.locals.marca = {
       whatsapp: process.env.CACTUS_WHATSAPP || '',
       instagram: process.env.CACTUS_INSTAGRAM || 'cactusrunning_br',
@@ -70,13 +70,16 @@ app.use((err, req, res, _next) => {
 
 async function iniciar() {
   await migrar();
-  // Primeiro acesso ao painel: cria o administrador a partir das variáveis de ambiente
-  const existe = await one('SELECT COUNT(*) AS n FROM admins');
-  if (Number(existe.n) === 0) {
-    const email = (process.env.ADMIN_EMAIL || 'admin@cactusrunning.com.br').toLowerCase();
+  // Usuário master (Impulso Esportivo): criado a partir das variáveis de ambiente.
+  // Só o master cria e remove os acessos da organização no painel.
+  const emailMaster = (process.env.ADMIN_EMAIL || 'admin@impulsoesportivo.com.br').toLowerCase();
+  const master = await one('SELECT id FROM admins WHERE email = ?', [emailMaster]);
+  if (!master) {
     const senha = process.env.ADMIN_SENHA || crypto.randomBytes(6).toString('base64url');
-    await run('INSERT INTO admins (nome, email, senha_hash) VALUES (?, ?, ?)', ['Cactus Running', email, await bcrypt.hash(senha, 10)]);
-    console.log(`\n>> Administrador criado: ${email} / senha: ${process.env.ADMIN_SENHA ? '(a de ADMIN_SENHA)' : senha}\n`);
+    await run("INSERT INTO admins (nome, email, senha_hash, papel) VALUES (?, ?, ?, 'master')", ['Impulso Esportivo', emailMaster, await bcrypt.hash(senha, 10)]);
+    console.log(`\n>> Usuário master criado: ${emailMaster} / senha: ${process.env.ADMIN_SENHA ? '(a de ADMIN_SENHA)' : senha}\n`);
+  } else {
+    await run("UPDATE admins SET papel = 'master' WHERE id = ?", [master.id]);
   }
   const porta = process.env.PORT || 3000;
   app.listen(porta, () => console.log(`Cactus Running rodando na porta ${porta}`));

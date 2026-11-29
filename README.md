@@ -35,7 +35,7 @@ Feita pela **Impulso Esportivo**. Node.js + Express + EJS + Turso + Mercado Pago
 2. **GitHub**: crie um repositório privado e suba esta pasta (o `.gitignore` já ignora `node_modules`, `.env` e o banco local).
 3. **Render** → New → Web Service → escolha o repositório. Build: `npm install` · Start: `npm start`.
 4. Em **Environment**, preencha as variáveis do `.env.example` (no mínimo `BASE_URL`, `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN`, `SESSION_SECRET`, `ADMIN_EMAIL`, `ADMIN_SENHA`).
-5. Depois do primeiro deploy, acesse `/admin` com o e-mail e a senha do `ADMIN_EMAIL`/`ADMIN_SENHA`.
+5. Depois do primeiro deploy, acesse `/admin` com o `ADMIN_EMAIL`/`ADMIN_SENHA`: esse é o **usuário master** (Impulso Esportivo). Em Configurações → Acessos ao painel, o master cria o login de cada pessoa da Cactus. Só o master vê e gerencia os acessos, e ele não pode ser removido.
 6. **Mercado Pago**: na aplicação da Impulso em *Suas integrações*, cadastre a **Redirect URL** `BASE_URL/admin/mercadopago/retorno` e as notificações (Webhooks, evento *Pagamentos*) em `BASE_URL/webhooks/mercadopago`. Coloque `MP_CLIENT_ID` e `MP_CLIENT_SECRET` no Render.
 7. A Cactus entra no painel → Configurações → **Conectar conta Mercado Pago** e autoriza. Pronto: o modo demonstração some.
 8. (Opcional) **Strava**: crie a aplicação em strava.com/settings/api com o domínio do site e preencha `STRAVA_CLIENT_ID`/`STRAVA_CLIENT_SECRET`. Sem isso, os botões do Strava não aparecem.
