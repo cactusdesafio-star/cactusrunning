@@ -8,7 +8,7 @@
   <tr>
     <td><b><%= d.titulo %></b><div class="dica">/desafio/<%= d.slug %></div></td>
     <td><%= u.km(d.meta_km) %> km</td>
-    <td><%= u.dataBR(d.data_inicio) %> – <%= u.dataBR(d.data_fim) %></td>
+    <td><%= d.duracao_dias %> dias<div class="dica">inscrições <%= u.dataBR(d.insc_inicio) %> – <%= u.dataBR(d.insc_fim) %></div></td>
     <td><%= u.dataBR(d.insc_inicio) %> – <%= u.dataBR(d.insc_fim) %></td>
     <td><%= u.brl(d.valor_centavos) %></td>
     <td><%= d.pagos %><%= d.vagas ? ' / ' + d.vagas : '' %></td>

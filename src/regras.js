@@ -1,12 +1,17 @@
 // Regras do negócio: confirmação de pagamento, progresso, conclusão e ranking.
 const { q, one, run } = require('./db');
 const mp = require('./mercadopago');
+const u = require('./util');
 
 // Confirma uma inscrição paga (idempotente).
 async function confirmarPagamento(inscId, paymentId, metodo) {
-  const r = await run(`UPDATE inscricoes SET status = 'pago', pago_em = datetime('now'),
+  // O período do atleta começa no dia em que a inscrição é paga.
+  const d = await one('SELECT d.duracao_dias FROM inscricoes i JOIN desafios d ON d.id = i.desafio_id WHERE i.id = ?', [inscId]);
+  const ini = u.hojeISO();
+  const fim = u.somarDias(ini, ((d && d.duracao_dias) || 1) - 1);
+  const r = await run(`UPDATE inscricoes SET status = 'pago', pago_em = datetime('now'), periodo_inicio = ?, periodo_fim = ?,
     mp_payment_id = COALESCE(?, mp_payment_id), metodo = COALESCE(?, metodo)
-    WHERE id = ? AND status != 'pago'`, [paymentId ? String(paymentId) : null, metodo || null, inscId]);
+    WHERE id = ? AND status != 'pago'`, [ini, fim, paymentId ? String(paymentId) : null, metodo || null, inscId]);
   return r.changes > 0;
 }
 
@@ -29,11 +34,11 @@ async function verificarInscricao(insc) {
   return insc.status;
 }
 
-// Km aprovados dentro do período do desafio.
+// Km aprovados dentro do período do atleta.
 async function progresso(inscId) {
   const r = await one(`SELECT COALESCE(SUM(a.km), 0) AS km, COUNT(a.id) AS corridas
     FROM atividades a JOIN inscricoes i ON i.id = a.inscricao_id JOIN desafios d ON d.id = i.desafio_id
-    WHERE a.inscricao_id = ? AND a.status = 'aprovado' AND a.data BETWEEN d.data_inicio AND d.data_fim`, [inscId]);
+    WHERE a.inscricao_id = ? AND a.status = 'aprovado' AND a.data BETWEEN COALESCE(i.periodo_inicio, d.data_inicio) AND COALESCE(i.periodo_fim, d.data_fim)`, [inscId]);
   return { km: Number(r.km), corridas: Number(r.corridas) };
 }
 
@@ -52,7 +57,7 @@ async function atualizarConclusao(inscId) {
 // Ranking único: soma de km aprovados no período, só de inscrições pagas.
 async function ranking(desafioId, limite = 500) {
   const rows = await q(`SELECT i.id AS inscricao_id, at.id AS atleta_id, at.nome, i.cidade, i.uf,
-      COALESCE(SUM(CASE WHEN a.status = 'aprovado' AND a.data BETWEEN d.data_inicio AND d.data_fim THEN a.km END), 0) AS km,
+      COALESCE(SUM(CASE WHEN a.status = 'aprovado' AND a.data BETWEEN COALESCE(i.periodo_inicio, d.data_inicio) AND COALESCE(i.periodo_fim, d.data_fim) THEN a.km END), 0) AS km,
       MAX(CASE WHEN a.status = 'aprovado' THEN a.criado_em END) AS ultimo
     FROM inscricoes i JOIN atletas at ON at.id = i.atleta_id JOIN desafios d ON d.id = i.desafio_id
     LEFT JOIN atividades a ON a.inscricao_id = i.id

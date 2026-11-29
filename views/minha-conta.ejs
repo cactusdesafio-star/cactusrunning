@@ -13,6 +13,7 @@
           <% if (i.status === 'pago') { %>
             <div class="barra" aria-hidden="true"><i style="width:<%= pct.toFixed(1) %>%"></i></div>
             <div class="linha-info"><span><b><%= u.km(i.prog.km) %></b> de <%= u.km(i.meta_km) %> km</span><span class="st <%= i.entrega_status %>"><%= u.STATUS_ENTREGA[i.entrega_status] %></span></div>
+            <% if (i.periodo_inicio) { %><p class="dica" style="margin:6px 0 0">Seu período: <%= u.dataBR(i.periodo_inicio) %> a <%= u.dataBR(i.periodo_fim) %></p><% } %>
           <% } else { %>
             <p style="margin:8px 0 0"><span class="st pendente">Pagamento pendente</span></p>
           <% } %>

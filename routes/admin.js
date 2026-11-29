@@ -110,7 +110,7 @@ router.post(['/desafios/novo', '/desafios/:id/editar'], async (req, res, next) =
     ...(atual || {}), titulo: String(b.titulo || '').trim(), chamada: String(b.chamada || '').trim(), descricao: String(b.descricao || '').trim(),
     regulamento: String(b.regulamento || '').trim(), medalha_texto: String(b.medalha_texto || '').trim(),
     meta_km: Number(String(b.meta_km || '').replace(',', '.')), valor_centavos: u.parseReais(b.valor),
-    insc_inicio: b.insc_inicio, insc_fim: b.insc_fim, data_inicio: b.data_inicio, data_fim: b.data_fim,
+    insc_inicio: b.insc_inicio, insc_fim: b.insc_fim, duracao_dias: Math.round(Number(b.duracao_dias)),
     vagas: b.vagas ? Number(b.vagas) : null, publicado: b.publicado ? 1 : 0, slug: u.slugify(b.slug || b.titulo),
   };
   const volta = (erro) => render(res.status(400), 'desafio-form', { titulo: id ? 'Editar desafio' : 'Novo desafio', d: { ...d, valor_txt: b.valor }, erro });
@@ -118,16 +118,24 @@ router.post(['/desafios/novo', '/desafios/:id/editar'], async (req, res, next) =
     if (!d.titulo) return volta('Dê um nome ao desafio.');
     if (!(d.meta_km > 0)) return volta('Informe a meta em km.');
     if (!(d.valor_centavos > 0)) return volta('Informe o valor da inscrição.');
-    for (const k of ['insc_inicio', 'insc_fim', 'data_inicio', 'data_fim']) if (!/^\d{4}-\d{2}-\d{2}$/.test(d[k] || '')) return volta('Preencha todas as datas.');
-    if (d.insc_fim < d.insc_inicio || d.data_fim < d.data_inicio) return volta('A data final precisa ser depois da inicial.');
+    for (const k of ['insc_inicio', 'insc_fim']) if (!/^\d{4}-\d{2}-\d{2}$/.test(d[k] || '')) return volta('Preencha as datas das inscrições.');
+    if (d.insc_fim < d.insc_inicio) return volta('O fim das inscrições precisa ser depois do início.');
+    if (!(d.duracao_dias >= 1 && d.duracao_dias <= 365)) return volta('Informe a duração do desafio em dias (de 1 a 365).');
+    // Datas gerais: do primeiro dia de inscrição até o último dia possível de quem se inscrever por último.
+    d.data_inicio = d.insc_inicio;
+    d.data_fim = u.somarDias(d.insc_fim, d.duracao_dias - 1);
     if (!d.slug) return volta('Endereço do desafio inválido.');
     const dup = await one('SELECT id FROM desafios WHERE slug = ? AND id != ?', [d.slug, id || 0]);
     if (dup) return volta('Já existe um desafio com esse endereço. Mude o nome ou o endereço.');
     if (b.capa) d.capa_id = (await salvarImagem(b.capa)) || d.capa_id;
     if (b.medalha) d.medalha_id = (await salvarImagem(b.medalha)) || d.medalha_id;
-    const campos = ['slug', 'titulo', 'chamada', 'descricao', 'regulamento', 'medalha_texto', 'meta_km', 'valor_centavos', 'insc_inicio', 'insc_fim', 'data_inicio', 'data_fim', 'vagas', 'capa_id', 'medalha_id', 'publicado'];
+    const campos = ['slug', 'titulo', 'chamada', 'descricao', 'regulamento', 'medalha_texto', 'meta_km', 'valor_centavos', 'insc_inicio', 'insc_fim', 'data_inicio', 'data_fim', 'duracao_dias', 'vagas', 'capa_id', 'medalha_id', 'publicado'];
     const vals = campos.map((c) => (d[c] === undefined ? null : d[c]));
-    if (id) await run(`UPDATE desafios SET ${campos.map((c) => c + ' = ?').join(', ')} WHERE id = ?`, [...vals, id]);
+    if (id) {
+      await run(`UPDATE desafios SET ${campos.map((c) => c + ' = ?').join(', ')} WHERE id = ?`, [...vals, id]);
+      // Mudou a duração: ajusta o fim do período de quem já está inscrito.
+      await run(`UPDATE inscricoes SET periodo_fim = date(periodo_inicio, '+' || (? - 1) || ' days') WHERE desafio_id = ? AND periodo_inicio IS NOT NULL`, [d.duracao_dias, id]);
+    }
     else await run(`INSERT INTO desafios (${campos.join(', ')}) VALUES (${campos.map(() => '?').join(', ')})`, vals);
     req.flash('ok', id ? 'Desafio atualizado.' : 'Desafio criado.');
     res.redirect('/admin/desafios');
@@ -170,7 +178,7 @@ router.get('/inscritos.csv', async (req, res, next) => {
 });
 router.get('/inscritos/:id', async (req, res, next) => {
   try {
-    const i = await one(`SELECT i.*, at.nome, at.cpf, at.email, at.whatsapp, d.titulo, d.slug, d.meta_km, d.data_inicio, d.data_fim FROM inscricoes i JOIN atletas at ON at.id = i.atleta_id JOIN desafios d ON d.id = i.desafio_id WHERE i.id = ?`, [Number(req.params.id)]);
+    const i = await one(`SELECT i.*, at.nome, at.cpf, at.email, at.whatsapp, d.titulo, d.slug, d.meta_km, COALESCE(i.periodo_inicio, d.data_inicio) AS data_inicio, COALESCE(i.periodo_fim, d.data_fim) AS data_fim FROM inscricoes i JOIN atletas at ON at.id = i.atleta_id JOIN desafios d ON d.id = i.desafio_id WHERE i.id = ?`, [Number(req.params.id)]);
     if (!i) return res.redirect('/admin/inscritos');
     const atividades = await q('SELECT * FROM atividades WHERE inscricao_id = ? ORDER BY data DESC, id DESC', [i.id]);
     render(res, 'inscrito', { titulo: i.nome, i, atividades, prog: await regras.progresso(i.id), novaSenha: req.session.novaSenha || null });
@@ -226,7 +234,7 @@ router.get('/validacao', async (req, res, next) => {
   try {
     const args = []; let filtro = '';
     if (req.query.desafio) { filtro = 'AND i.desafio_id = ?'; args.push(Number(req.query.desafio)); }
-    const pend = await q(`SELECT a.*, at.nome, at.whatsapp, d.titulo, d.data_inicio, d.data_fim, i.id AS insc_id
+    const pend = await q(`SELECT a.*, at.nome, at.whatsapp, d.titulo, COALESCE(i.periodo_inicio, d.data_inicio) AS data_inicio, COALESCE(i.periodo_fim, d.data_fim) AS data_fim, i.id AS insc_id
       FROM atividades a JOIN inscricoes i ON i.id = a.inscricao_id JOIN atletas at ON at.id = i.atleta_id JOIN desafios d ON d.id = i.desafio_id
       WHERE a.origem = 'manual' ${filtro} ORDER BY a.criado_em DESC LIMIT 100`, args);
     render(res, 'validacao', { titulo: 'Conferência de km', pend, f: req.query, desafios: await listaDesafios() });

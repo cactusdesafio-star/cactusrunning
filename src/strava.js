@@ -40,12 +40,12 @@ async function token(atletaId) {
   return j.access_token;
 }
 
-// Importa as corridas do período do desafio para a inscrição. Devolve quantas entraram.
+// Importa as corridas do período do atleta para a inscrição. Devolve quantas entraram.
 async function sincronizar(atletaId, insc, desafio) {
   const t = await token(atletaId);
   if (!t) throw new Error('Conecte o Strava novamente');
-  const after = Math.floor(new Date(desafio.data_inicio + 'T00:00:00-03:00').getTime() / 1000);
-  const before = Math.floor(new Date(desafio.data_fim + 'T23:59:59-03:00').getTime() / 1000);
+  const after = Math.floor(new Date((insc.periodo_inicio || desafio.data_inicio) + 'T00:00:00-03:00').getTime() / 1000);
+  const before = Math.floor(new Date((insc.periodo_fim || desafio.data_fim) + 'T23:59:59-03:00').getTime() / 1000);
   let pagina = 1, novas = 0;
   while (pagina <= 5) {
     const r = await fetch(`https://www.strava.com/api/v3/athlete/activities?after=${after}&before=${before}&per_page=100&page=${pagina}`, { headers: { Authorization: `Bearer ${t}` } });

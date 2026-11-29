@@ -17,10 +17,9 @@
       <div class="grade2">
         <div class="campo"><label for="insc_inicio">Inscrições abrem</label><input id="insc_inicio" type="date" name="insc_inicio" required value="<%= d.insc_inicio || '' %>"></div>
         <div class="campo"><label for="insc_fim">Inscrições fecham</label><input id="insc_fim" type="date" name="insc_fim" required value="<%= d.insc_fim || '' %>"></div>
-        <div class="campo"><label for="data_inicio">Desafio começa</label><input id="data_inicio" type="date" name="data_inicio" required value="<%= d.data_inicio || '' %>"></div>
-        <div class="campo"><label for="data_fim">Desafio termina</label><input id="data_fim" type="date" name="data_fim" required value="<%= d.data_fim || '' %>"></div>
+        <div class="campo"><label for="duracao_dias">Duração (dias)</label><input id="duracao_dias" name="duracao_dias" type="number" min="1" max="365" required value="<%= d.duracao_dias || 30 %>"></div>
       </div>
-      <p class="dica" style="margin:0">Só contam para o ranking e para a meta as corridas feitas entre o início e o fim do desafio.</p>
+      <p class="dica" style="margin:0">O período de cada atleta começa no dia em que a inscrição é paga e dura esse número de dias. Só contam para a meta e para o ranking as corridas feitas dentro do período de cada um.</p>
     </section>
   </div>
   <aside style="display:flex;flex-direction:column;gap:18px">

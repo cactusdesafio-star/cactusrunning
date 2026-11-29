@@ -3,7 +3,8 @@
   const inscrito = insc && insc.status === 'pago';
   const pct = inscrito ? Math.min(100, prog.km / desafio.meta_km * 100) : 0;
   const falta = inscrito ? Math.max(0, desafio.meta_km - prog.km) : 0;
-  const diasRest = u.diasEntre(hoje, desafio.data_fim);
+  const per = inscrito ? u.periodoDe(insc, desafio) : null;
+  const diasRest = per ? u.diasEntre(hoje, per.fim) : -1;
   const abas = [['visao','Visão geral'],['regulamento','Regulamento'],['medalha','Medalha'],['ranking','Ranking'],['avisos','Avisos']];
   if (inscrito) abas.splice(1, 0, ['meus-km','Meus km'], ['entrega','Entrega']);
   const pendentes = atividades.filter(a => a.status === 'pendente');
@@ -17,9 +18,9 @@
       <% if (desafio.chamada) { %><p class="chamada"><%= desafio.chamada %></p><% } %>
       <% if (aba === 'visao') { %><div class="numeros">
         <span><b><%= u.km(desafio.meta_km) %> km</b>meta</span>
-        <span><b><%= u.dataBR(desafio.data_inicio).slice(0,5) %> a <%= u.dataBR(desafio.data_fim).slice(0,5) %></b>período</span>
+        <span><b><%= desafio.duracao_dias %> dias</b><%= per ? `seu período: ${u.dataBR(per.inicio).slice(0,5)} a ${u.dataBR(per.fim).slice(0,5)}` : 'a partir da inscrição' %></span>
         <span><b><%= inscritos %></b>atletas</span>
-        <% if (desafio.fase.chave === 'andamento' && diasRest >= 0) { %><span><b><%= diasRest %></b><%= diasRest === 1 ? 'dia restante' : 'dias restantes' %></span><% } %>
+        <% if (per && diasRest >= 0 && hoje >= per.inicio) { %><span><b><%= diasRest %></b><%= diasRest === 1 ? 'dia restante' : 'dias restantes' %></span><% } %>
       </div>
       <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap">
         <% if (inscrito) { %><a class="btn lima" href="?aba=meus-km">+ Registrar km</a>
@@ -48,7 +49,7 @@
         <div class="trilha" style="margin:0">
           <div class="feito">1. Inscrição</div><div class="feito">2. Corra</div><div class="feito">3. Registre os km</div><div class="feito">4. Medalha em casa</div>
         </div>
-        <p class="texto-longo" style="margin:16px 0 0">Corra quando e onde quiser entre <b><%= u.dataBR(desafio.data_inicio) %></b> e <b><%= u.dataBR(desafio.data_fim) %></b>. Cada corrida registrada soma no seu total. Ao chegar em <b><%= u.km(desafio.meta_km) %> km</b>, sua medalha é separada e enviada para o endereço da inscrição.</p>
+        <p class="texto-longo" style="margin:16px 0 0">Você tem <b><%= desafio.duracao_dias %> dias</b>, contados a partir do dia da sua inscrição, para correr quando e onde quiser. Cada corrida registrada soma no seu total. Ao chegar em <b><%= u.km(desafio.meta_km) %> km</b>, sua medalha é separada e enviada para o endereço da inscrição.</p>
       </div>
     </div>
     <aside style="display:flex;flex-direction:column;gap:16px">
@@ -64,7 +65,8 @@
       <div class="card">
         <table class="resumo">
           <tr><td>Meta</td><td><%= u.km(desafio.meta_km) %> km</td></tr>
-          <tr><td>Período do desafio</td><td><%= u.dataBR(desafio.data_inicio) %> a <%= u.dataBR(desafio.data_fim) %></td></tr>
+          <tr><td>Duração</td><td><%= desafio.duracao_dias %> dias a partir da inscrição</td></tr>
+          <% if (per) { %><tr><td>Seu período</td><td><%= u.dataBR(per.inicio) %> a <%= u.dataBR(per.fim) %></td></tr><% } %>
           <tr><td>Inscrições</td><td>até <%= u.dataBR(desafio.insc_fim) %></td></tr>
           <% if (desafio.vagas) { %><tr><td>Vagas</td><td><%= Math.max(0, desafio.vagas - inscritos) %> restantes</td></tr><% } %>
           <tr><td>Inscrição</td><td><%= u.brl(desafio.valor_centavos) %></td></tr>
@@ -90,7 +92,7 @@
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:10px">
       <h2 style="font-size:26px">Quem mais correu</h2>
-      <span class="dica">Soma dos km validados de <%= u.dataBR(desafio.data_inicio) %> a <%= u.dataBR(desafio.data_fim) %></span>
+      <span class="dica">Soma dos km validados de cada atleta dentro do seu período de <%= desafio.duracao_dias %> dias</span>
     </div>
     <% if (minhaPos) { %><p style="margin:0 0 12px;font-weight:600">Você está em <%= minhaPos.posicao %>º com <%= u.km(minhaPos.km) %> km.</p><% } %>
     <% if (!rank.length) { %><div class="vazio">O ranking aparece assim que os primeiros km forem validados.</div><% } %>
@@ -125,7 +127,7 @@
         <% if (!atividades.length) { %><div class="vazio">Nenhuma corrida registrada ainda.</div><% } else { %>
         <div class="rolagem"><table class="tabela">
           <tr><th>Data</th><th>Km</th><th>Origem</th><th>Status</th><th></th></tr>
-          <% atividades.forEach(a => { const fora = a.data < desafio.data_inicio || a.data > desafio.data_fim; %>
+          <% atividades.forEach(a => { const fora = per && (a.data < per.inicio || a.data > per.fim); %>
           <tr>
             <td><%= u.dataBR(a.data) %></td><td><b><%= u.km(a.km) %></b></td>
             <td><%= a.origem === 'strava' ? 'Strava' : a.origem === 'painel' ? 'Organização' : 'Manual + print' %></td>
@@ -137,15 +139,13 @@
       </div>
     </div>
     <aside style="display:flex;flex-direction:column;gap:16px">
-      <% if (hoje < desafio.data_inicio) { %>
-        <div class="card"><h3 style="font-size:20px">O desafio começa em <%= u.dataBR(desafio.data_inicio) %></h3><p class="dica">A partir dessa data você já pode registrar suas corridas.</p></div>
-      <% } else if (hoje > desafio.data_fim) { %>
-        <div class="card"><h3 style="font-size:20px">Desafio encerrado</h3><p class="dica">O período para registrar corridas terminou em <%= u.dataBR(desafio.data_fim) %>.</p></div>
+      <% if (per && hoje > per.fim) { %>
+        <div class="card"><h3 style="font-size:20px">Seu período terminou</h3><p class="dica">O prazo para registrar corridas terminou em <%= u.dataBR(per.fim) %>.</p></div>
       <% } else { %>
       <form class="card" method="post" action="/desafio/<%= desafio.slug %>/km">
         <h3 style="font-size:20px;margin-bottom:12px">Registrar corrida</h3>
         <div class="grade2">
-          <div class="campo"><label for="data">Data</label><input id="data" type="date" name="data" required min="<%= desafio.data_inicio %>" max="<%= hoje < desafio.data_fim ? hoje : desafio.data_fim %>" value="<%= hoje <= desafio.data_fim ? hoje : desafio.data_fim %>"></div>
+          <div class="campo"><label for="data">Data</label><input id="data" type="date" name="data" required min="<%= per.inicio %>" max="<%= hoje < per.fim ? hoje : per.fim %>" value="<%= hoje <= per.fim ? hoje : per.fim %>"></div>
           <div class="campo"><label for="km">Distância (km)</label><input id="km" name="km" inputmode="decimal" required placeholder="5,2"></div>
         </div>
         <div class="campo">

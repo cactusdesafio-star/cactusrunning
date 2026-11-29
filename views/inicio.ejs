@@ -24,7 +24,7 @@
       </div>
       <div class="corpo">
         <h3><%= d.titulo %></h3>
-        <span class="meta"><%= u.km(d.meta_km) %> km · de <%= u.dataBR(d.data_inicio) %> a <%= u.dataBR(d.data_fim) %></span>
+        <span class="meta"><%= u.km(d.meta_km) %> km em <%= d.duracao_dias %> dias · inscrições até <%= u.dataBR(d.insc_fim) %></span>
         <% if (d.chamada) { %><span class="meta"><%= d.chamada %></span><% } %>
         <div class="preco"><b><%= u.brl(d.valor_centavos) %></b><span class="btn pq <%= d.fase.chave === 'abertas' || d.fase.rotulo.includes('abertas') ? 'lima' : 'claro' %>"><%= d.fase.chave === 'encerrado' ? 'Ver resultado' : (d.fase.rotulo.includes('abertas') ? 'Inscrever-se' : 'Ver desafio') %></span></div>
       </div>

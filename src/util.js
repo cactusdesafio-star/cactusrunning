@@ -43,13 +43,21 @@ function dataHoraBR(utc) {
 function diasEntre(a, b) {
   return Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 86400000);
 }
+function somarDias(iso, n) {
+  const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+}
+// Cada atleta tem o próprio período: começa no dia em que a inscrição é paga e dura "duracao_dias".
+function periodoDe(inscricao, desafio) {
+  const ini = inscricao && inscricao.periodo_inicio;
+  return ini ? { inicio: ini, fim: inscricao.periodo_fim || somarDias(ini, (desafio.duracao_dias || 1) - 1) } : null;
+}
 function fase(desafio) {
   const hoje = hojeISO();
   if (hoje < desafio.insc_inicio) return { chave: 'em-breve', rotulo: 'Em breve' };
-  if (hoje <= desafio.data_fim && hoje >= desafio.data_inicio) return { chave: 'andamento', rotulo: hoje <= desafio.insc_fim ? 'Em andamento · inscrições abertas' : 'Em andamento' };
   if (hoje <= desafio.insc_fim) return { chave: 'abertas', rotulo: 'Inscrições abertas' };
-  if (hoje > desafio.data_fim) return { chave: 'encerrado', rotulo: 'Encerrado' };
-  return { chave: 'aguardando', rotulo: 'Inscrições encerradas' };
+  if (hoje <= desafio.data_fim) return { chave: 'andamento', rotulo: 'Em andamento · inscrições encerradas' };
+  return { chave: 'encerrado', rotulo: 'Encerrado' };
 }
 function inscricoesAbertas(desafio) {
   const hoje = hojeISO();
@@ -102,4 +110,4 @@ const STATUS_ENTREGA = {
   entregue: 'Medalha entregue',
 };
 
-module.exports = { brl, parseReais, taxas, calcular, hojeISO, dataBR, dataHoraBR, diasEntre, fase, inscricoesAbertas, km, slugify, soDigitos, cpfValido, formatarCpf, formatarFone, linkWhats, iniciais, nomeCurto, csv, STATUS_ENTREGA };
+module.exports = { brl, parseReais, taxas, calcular, hojeISO, dataBR, dataHoraBR, diasEntre, somarDias, periodoDe, fase, inscricoesAbertas, km, slugify, soDigitos, cpfValido, formatarCpf, formatarFone, linkWhats, iniciais, nomeCurto, csv, STATUS_ENTREGA };

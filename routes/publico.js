@@ -284,7 +284,8 @@ router.post('/desafio/:slug/km', precisaLogin, async (req, res, next) => {
     const volta = `/desafio/${d.slug}?aba=meus-km`;
     const data = String(req.body.data || '');
     const kmv = Math.round(Number(String(req.body.km || '').replace(',', '.')) * 100) / 100;
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || data < d.data_inicio || data > d.data_fim || data > u.hojeISO()) { req.flash('erro', `A data precisa estar entre ${u.dataBR(d.data_inicio)} e ${u.dataBR(d.data_fim)}, e não pode ser no futuro.`); return res.redirect(volta); }
+    const per = u.periodoDe(insc, d) || { inicio: d.data_inicio, fim: d.data_fim };
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || data < per.inicio || data > per.fim || data > u.hojeISO()) { req.flash('erro', `A data precisa estar dentro do seu período (${u.dataBR(per.inicio)} a ${u.dataBR(per.fim)}) e não pode ser no futuro.`); return res.redirect(volta); }
     if (!(kmv >= 0.5 && kmv <= 100)) { req.flash('erro', 'Informe uma distância entre 0,5 e 100 km.'); return res.redirect(volta); }
     let comp;
     try { comp = await salvarImagem(req.body.comprovante, true); } catch (_) { comp = null; }

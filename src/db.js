@@ -18,7 +18,7 @@ const SCHEMA = [
      chamada TEXT, descricao TEXT, regulamento TEXT, medalha_texto TEXT,
      meta_km REAL NOT NULL, valor_centavos INTEGER NOT NULL,
      insc_inicio TEXT NOT NULL, insc_fim TEXT NOT NULL,
-     data_inicio TEXT NOT NULL, data_fim TEXT NOT NULL,
+     data_inicio TEXT NOT NULL, data_fim TEXT NOT NULL, duracao_dias INTEGER,
      vagas INTEGER, capa_id INTEGER, medalha_id INTEGER,
      publicado INTEGER NOT NULL DEFAULT 0, criado_em TEXT DEFAULT (datetime('now')))`,
   `CREATE TABLE IF NOT EXISTS atletas (
@@ -32,7 +32,7 @@ const SCHEMA = [
      mp_payment_id TEXT, mp_preference_id TEXT, pix_qr TEXT, pix_copia TEXT, pix_expira TEXT,
      cep TEXT, rua TEXT, numero TEXT, complemento TEXT, bairro TEXT, cidade TEXT, uf TEXT, referencia TEXT,
      entrega_status TEXT NOT NULL DEFAULT 'correndo', rastreio TEXT, concluido_em TEXT,
-     pago_em TEXT, criado_em TEXT DEFAULT (datetime('now')),
+     pago_em TEXT, periodo_inicio TEXT, periodo_fim TEXT, criado_em TEXT DEFAULT (datetime('now')),
      UNIQUE (desafio_id, atleta_id))`,
   `CREATE TABLE IF NOT EXISTS atividades (
      id INTEGER PRIMARY KEY AUTOINCREMENT, inscricao_id INTEGER NOT NULL, data TEXT NOT NULL,
@@ -53,6 +53,20 @@ async function migrar() {
   for (const sql of SCHEMA) await db.execute(sql);
   // bancos criados antes da coluna "papel"
   const cols = (await db.execute('PRAGMA table_info(admins)')).rows.map((r) => r.name);
+  // Período individual: duração do desafio em dias e período de cada inscrição
+  const colsD = (await db.execute('PRAGMA table_info(desafios)')).rows.map((r) => r.name);
+  if (!colsD.includes('duracao_dias')) {
+    await db.execute('ALTER TABLE desafios ADD COLUMN duracao_dias INTEGER');
+    await db.execute('UPDATE desafios SET duracao_dias = CAST(julianday(data_fim) - julianday(data_inicio) + 1 AS INTEGER) WHERE duracao_dias IS NULL');
+  }
+  const colsI = (await db.execute('PRAGMA table_info(inscricoes)')).rows.map((r) => r.name);
+  if (!colsI.includes('periodo_inicio')) {
+    await db.execute('ALTER TABLE inscricoes ADD COLUMN periodo_inicio TEXT');
+    await db.execute('ALTER TABLE inscricoes ADD COLUMN periodo_fim TEXT');
+  }
+  await db.execute(`UPDATE inscricoes SET periodo_inicio = date(pago_em, '-3 hours') WHERE status = 'pago' AND periodo_inicio IS NULL AND pago_em IS NOT NULL`);
+  await db.execute(`UPDATE inscricoes SET periodo_fim = date(periodo_inicio, '+' || ((SELECT duracao_dias FROM desafios d WHERE d.id = inscricoes.desafio_id) - 1) || ' days')
+    WHERE periodo_inicio IS NOT NULL AND periodo_fim IS NULL`);
   // km agora é validado automaticamente
   await db.execute("UPDATE atividades SET status = 'aprovado' WHERE status = 'pendente'");
   if (!cols.includes('papel')) await db.execute("ALTER TABLE admins ADD COLUMN papel TEXT NOT NULL DEFAULT 'admin'");

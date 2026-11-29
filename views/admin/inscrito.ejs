@@ -48,7 +48,7 @@
         <tr><td>Taxa Mercado Pago</td><td><%= u.brl(i.taxa_mp) %></td></tr>
         <tr class="total"><td>Pago pelo atleta (<%= i.metodo === 'cartao' ? 'cartão' : i.metodo || '—' %>)</td><td><%= u.brl(i.total) %></td></tr>
       </table>
-      <p class="dica">Criada em <%= u.dataHoraBR(i.criado_em) %><%= i.pago_em ? ` · paga em ${u.dataHoraBR(i.pago_em)}` : '' %><%= i.mp_payment_id ? ` · MP ${i.mp_payment_id}` : '' %></p>
+      <p class="dica">Criada em <%= u.dataHoraBR(i.criado_em) %><%= i.pago_em ? ` · paga em ${u.dataHoraBR(i.pago_em)}` : '' %><%= i.periodo_inicio ? ` · período ${u.dataBR(i.periodo_inicio)} a ${u.dataBR(i.periodo_fim)}` : '' %><%= i.mp_payment_id ? ` · MP ${i.mp_payment_id}` : '' %></p>
       <form method="post" action="/admin/inscritos/<%= i.id %>/acao" style="display:flex;gap:8px;flex-wrap:wrap">
         <% if (i.status === 'pendente') { %>
           <button name="acao" value="verificar" class="btn pq">Consultar Mercado Pago</button>
