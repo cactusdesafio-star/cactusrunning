@@ -27,11 +27,11 @@
     <section class="card">
       <div class="grade2">
         <div class="campo"><label for="meta_km">Meta (km)</label><input id="meta_km" name="meta_km" inputmode="decimal" required value="<%= d.meta_km != null ? String(d.meta_km).replace('.', ',') : '' %>"></div>
-        <div class="campo"><label for="valor">Valor (R$)</label><input id="valor" name="valor" inputmode="decimal" required value="<%= d.valor_txt || (d.valor_centavos ? (d.valor_centavos/100).toFixed(2).replace('.', ',') : '') %>" placeholder="42,99"></div>
+        <div class="campo"><label for="valor">Valor da inscrição (R$)</label><input id="valor" name="valor" inputmode="decimal" required value="<%= d.valor_txt || (d.valor_centavos ? (d.valor_centavos/100).toFixed(2).replace('.', ',') : '44,99') %>" placeholder="44,99"></div>
       </div>
       <div class="campo"><label for="vagas">Limite de vagas <span style="font-weight:400">(opcional)</span></label><input id="vagas" name="vagas" type="number" min="1" value="<%= d.vagas || '' %>"></div>
       <div class="campo"><label for="slug">Endereço da página</label><input id="slug" name="slug" value="<%= d.slug || '' %>" placeholder="gerado a partir do nome"><p class="dica">/desafio/<b><%= d.slug || 'nome-do-desafio' %></b></p></div>
-      <p class="dica" style="margin-top:0">O valor é o que a Cactus recebe por inscrição. As taxas da plataforma e do Mercado Pago são somadas ao valor pago pelo atleta.</p>
+      <p class="dica" style="margin-top:0">É o valor final que o atleta paga, igual no PIX e no cartão. A taxa da plataforma e a do Mercado Pago saem de dentro desse valor; o restante vai para a Cactus. Para receber mais, aumente o valor aqui.</p>
       <label style="display:flex;gap:10px;align-items:center;font-size:16px;color:var(--texto)"><input type="checkbox" name="publicado" value="1" style="width:22px;min-height:22px" <%= d.publicado ? 'checked' : '' %>> Publicar no site</label>
     </section>
     <section class="card">

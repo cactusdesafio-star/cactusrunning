@@ -17,11 +17,12 @@ async function taxas() {
 }
 // Calcula o total para que o organizador receba o valor base inteiro.
 // O Mercado Pago cobra a taxa dele sobre o total pago; a taxa da plataforma é separada no split.
-function calcular(valorBase, taxaPlataforma, taxaMp) {
-  const plataforma = Math.round(valorBase * taxaPlataforma);
-  let total = Math.ceil((valorBase + plataforma) / (1 - taxaMp));
-  while (total - Math.round(total * taxaMp) - plataforma < valorBase) total += 1;
-  return { valor_base: valorBase, taxa_plataforma: plataforma, taxa_mp: total - valorBase - plataforma, total };
+// O preço do desafio é o valor final pago pelo atleta (igual no PIX e no cartão).
+// As taxas saem de dentro dele: Impulso (% da plataforma) e Mercado Pago. O resto é da organização.
+function calcular(preco, taxaPlataforma, taxaMp) {
+  const plataforma = Math.round(preco * taxaPlataforma);
+  const mp = Math.round(preco * taxaMp);
+  return { valor_base: preco - plataforma - mp, taxa_plataforma: plataforma, taxa_mp: mp, total: preco };
 }
 
 // ---------- datas (sempre no fuso de Brasília na exibição) ----------

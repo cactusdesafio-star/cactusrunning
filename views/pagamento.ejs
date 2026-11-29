@@ -25,14 +25,11 @@
   <% } %>
 
   <table class="resumo" style="margin-top:20px">
-    <tr><td>Inscrição</td><td><%= u.brl(insc.valor_base) %></td></tr>
-    <tr><td>Taxa de serviço</td><td><%= u.brl(insc.taxa_plataforma) %></td></tr>
-    <tr><td>Taxa do meio de pagamento</td><td><%= u.brl(insc.taxa_mp) %></td></tr>
-    <tr class="total"><td>Total</td><td><%= u.brl(insc.total) %></td></tr>
+    <tr class="total"><td>Inscrição</td><td><%= u.brl(insc.total) %></td></tr>
   </table>
 
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:20px">
-    <form method="post" action="/pagamento/<%= insc.id %>/trocar" style="flex:1"><input type="hidden" name="metodo" value="<%= insc.metodo === 'cartao' ? 'pix' : 'cartao' %>"><button class="btn claro cheio"><%= insc.metodo === 'cartao' ? `Pagar com PIX (${u.brl(valores.pix.total)})` : `Pagar com cartão (${u.brl(valores.cartao.total)})` %></button></form>
+    <form method="post" action="/pagamento/<%= insc.id %>/trocar" style="flex:1"><input type="hidden" name="metodo" value="<%= insc.metodo === 'cartao' ? 'pix' : 'cartao' %>"><button class="btn claro cheio"><%= insc.metodo === 'cartao' ? 'Pagar com PIX' : 'Pagar com cartão' %></button></form>
     <form method="post" action="/pagamento/<%= insc.id %>/cancelar" data-confirmar="Cancelar esta inscrição pendente?"><button class="btn perigo">Cancelar</button></form>
   </div>
 </div></main>

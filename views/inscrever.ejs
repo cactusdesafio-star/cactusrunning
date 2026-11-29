@@ -34,12 +34,11 @@
     <aside class="card" style="position:sticky;top:90px">
       <h2 style="font-size:22px;margin-bottom:14px">3. Pagamento</h2>
       <div class="metodos">
-        <label class="metodo"><input type="radio" name="metodo" value="pix" <%= dados.metodo !== 'cartao' ? 'checked' : '' %> data-total="Pagar <%= u.brl(valores.pix.total) %>"><b>PIX</b><span>Confirmação na hora</span><strong><%= u.brl(valores.pix.total) %></strong></label>
-        <label class="metodo"><input type="radio" name="metodo" value="cartao" <%= dados.metodo === 'cartao' ? 'checked' : '' %> data-total="Pagar <%= u.brl(valores.cartao.total) %>"><b>Cartão</b><span>Crédito, à vista</span><strong><%= u.brl(valores.cartao.total) %></strong></label>
+        <label class="metodo"><input type="radio" name="metodo" value="pix" <%= dados.metodo !== 'cartao' ? 'checked' : '' %> data-total="Pagar <%= u.brl(valores.pix.total) %>"><b>PIX</b><span>Confirmação na hora</span></label>
+        <label class="metodo"><input type="radio" name="metodo" value="cartao" <%= dados.metodo === 'cartao' ? 'checked' : '' %> data-total="Pagar <%= u.brl(valores.cartao.total) %>"><b>Cartão</b><span>Crédito, à vista</span></label>
       </div>
       <table class="resumo" style="margin-top:16px">
-        <tr><td>Inscrição</td><td><%= u.brl(valores.pix.valor_base) %></td></tr>
-        <tr><td>Taxas de serviço e pagamento</td><td>a partir de <%= u.brl(valores.pix.total - valores.pix.valor_base) %></td></tr>
+        <tr class="total"><td>Inscrição</td><td><%= u.brl(valores.pix.total) %></td></tr>
       </table>
       <button class="btn lima cheio" style="margin-top:18px" data-total-botao>Pagar <%= u.brl(dados.metodo === 'cartao' ? valores.cartao.total : valores.pix.total) %></button>
       <p class="dica" style="text-align:center">Pagamento seguro pelo Mercado Pago.</p>

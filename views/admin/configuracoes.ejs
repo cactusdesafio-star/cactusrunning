@@ -16,7 +16,7 @@
     </section>
     <form class="card" method="post" action="/admin/configuracoes/taxas">
       <h2 style="font-size:20px;margin-bottom:8px">Taxas do Mercado Pago</h2>
-      <p class="dica" style="margin-top:0">Usadas para calcular o valor final pago pelo atleta, de forma que a Cactus receba a inscrição inteira. Ajuste se o Mercado Pago mudar as taxas da sua conta.</p>
+      <p class="dica" style="margin-top:0">Usadas para estimar quanto sai de cada inscrição para o Mercado Pago (o atleta paga sempre o valor do desafio). Ajuste se o Mercado Pago mudar as taxas da sua conta.</p>
       <div class="grade2">
         <div class="campo"><label for="pix">PIX (%)</label><input id="pix" name="pix" inputmode="decimal" value="<%= (taxas.pix*100).toFixed(2) %>"></div>
         <div class="campo"><label for="cartao">Cartão (%)</label><input id="cartao" name="cartao" inputmode="decimal" value="<%= (taxas.cartao*100).toFixed(2) %>"></div>

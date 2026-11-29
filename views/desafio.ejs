@@ -67,7 +67,7 @@
           <tr><td>Período do desafio</td><td><%= u.dataBR(desafio.data_inicio) %> a <%= u.dataBR(desafio.data_fim) %></td></tr>
           <tr><td>Inscrições</td><td>até <%= u.dataBR(desafio.insc_fim) %></td></tr>
           <% if (desafio.vagas) { %><tr><td>Vagas</td><td><%= Math.max(0, desafio.vagas - inscritos) %> restantes</td></tr><% } %>
-          <tr><td>Inscrição</td><td><%= u.brl(desafio.valor_centavos) %> + taxas</td></tr>
+          <tr><td>Inscrição</td><td><%= u.brl(desafio.valor_centavos) %></td></tr>
           <tr><td>Medalha</td><td>entregue em casa</td></tr>
         </table>
         <% if (!inscrito && abertas) { %><a class="btn lima cheio" style="margin-top:16px" href="/desafio/<%= desafio.slug %>/inscrever">Quero participar</a><% } %>

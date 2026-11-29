@@ -2,7 +2,7 @@
 <h1>Financeiro</h1>
 <div class="kpis">
   <div class="kpi"><span>Inscrições pagas</span><b><%= tot.pagos || 0 %></b></div>
-  <div class="kpi"><span>Recebido pela Cactus</span><b><%= u.brl(tot.cactus) %></b></div>
+  <div class="kpi"><span>Líquido da Cactus</span><b><%= u.brl(tot.cactus) %></b></div>
   <div class="kpi"><span>Taxa da plataforma</span><b><%= u.brl(tot.plataforma) %></b></div>
   <div class="kpi"><span>Total pago pelos atletas</span><b><%= u.brl(tot.total) %></b></div>
 </div>
@@ -14,5 +14,5 @@
   <% }) %>
 </table>
 </div>
-<p class="dica">A Cactus recebe o valor integral de cada inscrição na conta do Mercado Pago. A taxa da plataforma e a do Mercado Pago são pagas pelo atleta e separadas automaticamente. A coluna “Mercado Pago” é estimada pelas taxas configuradas; o valor exato aparece no extrato do Mercado Pago.</p>
+<p class="dica">O atleta paga o valor da inscrição definido no desafio. A taxa da plataforma e a do Mercado Pago saem desse valor e são separadas automaticamente; a coluna “Cactus recebe” é o líquido. A coluna “Mercado Pago” é estimada pelas taxas configuradas; o valor exato aparece no extrato do Mercado Pago.</p>
 <%- include('rodape') %>
