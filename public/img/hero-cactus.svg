@@ -1,0 +1,108 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 720" preserveAspectRatio="xMaxYMax slice">
+  <defs>
+    <radialGradient id="brilho" cx="78%" cy="38%" r="55%">
+      <stop offset="0" stop-color="#B6E51F" stop-opacity=".22"/>
+      <stop offset=".45" stop-color="#2E7D32" stop-opacity=".10"/>
+      <stop offset="1" stop-color="#0B1C10" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="corpo" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3E8E1E"/>
+      <stop offset=".45" stop-color="#8FD12A"/>
+      <stop offset=".7" stop-color="#B6E51F"/>
+      <stop offset="1" stop-color="#4E9E22"/>
+    </linearGradient>
+    <linearGradient id="sombra" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#173F12"/>
+      <stop offset="1" stop-color="#245C17"/>
+    </linearGradient>
+    <linearGradient id="duna1" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1E3524"/>
+      <stop offset="1" stop-color="#0B1C10"/>
+    </linearGradient>
+    <linearGradient id="duna2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#163020"/>
+      <stop offset="1" stop-color="#0B1C10"/>
+    </linearGradient>
+    <filter id="desfoque"><feGaussianBlur stdDeviation="2"/></filter>
+  </defs>
+
+  <!-- brilho de fundo -->
+  <rect width="1440" height="720" fill="url(#brilho)"/>
+
+  <!-- sol -->
+  <circle cx="1205" cy="250" r="150" fill="#B6E51F" opacity=".09"/>
+  <circle cx="1205" cy="250" r="105" fill="#B6E51F" opacity=".10"/>
+
+  <!-- pontinhos / estrelas -->
+  <g fill="#D6F27A" opacity=".5">
+    <circle cx="860" cy="90" r="2"/><circle cx="960" cy="150" r="1.5"/><circle cx="1320" cy="80" r="2"/>
+    <circle cx="1390" cy="200" r="1.5"/><circle cx="900" cy="260" r="1.5"/><circle cx="1240" cy="60" r="1.5"/>
+    <circle cx="790" cy="190" r="1.2"/><circle cx="1010" cy="60" r="1.2"/>
+  </g>
+
+  <!-- duna do fundo -->
+  <path d="M560 600 C760 520 900 540 1040 560 S1320 500 1440 520 V720 H560 Z" fill="url(#duna2)"/>
+
+  <!-- cactos pequenos ao fundo (silhueta) -->
+  <g stroke="#1E3A22" stroke-linecap="round" fill="none">
+    <path d="M820 575 V505 M820 540 C800 540 795 530 795 515 M820 530 C840 530 846 520 846 505" stroke-width="16"/>
+    <path d="M1360 528 V470 M1360 500 C1376 500 1382 490 1382 478" stroke-width="13"/>
+  </g>
+
+  <!-- CACTO PRINCIPAL (inspirado na marca: tubos arredondados com volume) -->
+  <defs>
+    <linearGradient id="tronco" gradientUnits="userSpaceOnUse" x1="-46" y1="0" x2="46" y2="0">
+      <stop offset="0" stop-color="#2F7A1A"/><stop offset=".35" stop-color="#7CC424"/><stop offset=".62" stop-color="#C4EE3A"/><stop offset="1" stop-color="#3F8E1E"/>
+    </linearGradient>
+    <linearGradient id="bracoE" gradientUnits="userSpaceOnUse" x1="-196" y1="0" x2="-104" y2="0">
+      <stop offset="0" stop-color="#2F7A1A"/><stop offset=".35" stop-color="#7CC424"/><stop offset=".62" stop-color="#C4EE3A"/><stop offset="1" stop-color="#3F8E1E"/>
+    </linearGradient>
+    <linearGradient id="bracoD" gradientUnits="userSpaceOnUse" x1="89" y1="0" x2="181" y2="0">
+      <stop offset="0" stop-color="#2F7A1A"/><stop offset=".35" stop-color="#7CC424"/><stop offset=".62" stop-color="#C4EE3A"/><stop offset="1" stop-color="#3F8E1E"/>
+    </linearGradient>
+    <linearGradient id="cotovelo" gradientUnits="userSpaceOnUse" x1="0" y1="-46" x2="0" y2="46">
+      <stop offset="0" stop-color="#9AD92C"/><stop offset="1" stop-color="#3F8E1E"/>
+    </linearGradient>
+  </defs>
+  <g transform="translate(1210 650)">
+    <!-- contorno escuro (volume) -->
+    <g stroke="#143A10" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="104">
+      <path d="M0 0 V-440"/>
+      <path d="M0 -150 H-70 C-130 -150 -150 -180 -150 -240 V-310"/>
+      <path d="M0 -230 H60 C115 -230 135 -260 135 -310 V-372"/>
+    </g>
+    <!-- cotovelos -->
+    <g stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-width="88">
+      <path d="M0 -150 H-70 C-130 -150 -150 -180 -150 -240" stroke="#6FB823" transform="translate(0 0)"/>
+      <path d="M0 -230 H60 C115 -230 135 -260 135 -310" stroke="#6FB823"/>
+    </g>
+    <!-- tubos verticais com luz -->
+    <g stroke-linecap="round" fill="none" stroke-width="88">
+      <path d="M-150 -232 V-310" stroke="url(#bracoE)"/>
+      <path d="M135 -302 V-372" stroke="url(#bracoD)"/>
+      <path d="M0 0 V-440" stroke="url(#tronco)"/>
+    </g>
+    <!-- reflexo -->
+    <g stroke="#F0FFC0" stroke-linecap="round" fill="none" stroke-width="9" opacity=".6">
+      <path d="M12 -40 V-410"/>
+      <path d="M-138 -262 V-305"/>
+      <path d="M147 -330 V-368"/>
+    </g>
+    <!-- espinhos -->
+    <g stroke="#0B1C10" stroke-linecap="round" stroke-width="4" opacity=".4">
+      <path d="M-24 -70 l-11 -6 M26 -110 l11 -6 M-24 -300 l-11 -6 M26 -350 l11 -6 M-24 -400 l-11 -6 M-172 -280 l-11 -6 M157 -345 l11 -6"/>
+    </g>
+  </g>
+
+  <!-- duna da frente -->
+  <path d="M420 690 C640 610 820 640 980 652 S1260 600 1440 620 V720 H420 Z" fill="url(#duna1)"/>
+
+  <!-- trilha da corrida (tracejado lima) -->
+  <path d="M520 700 C700 640 860 690 990 668 S1230 640 1440 660" fill="none" stroke="#B6E51F" stroke-width="4" stroke-dasharray="2 16" stroke-linecap="round" opacity=".75"/>
+
+  <!-- bandeirinha de chegada -->
+  <g transform="translate(1300 600)" opacity=".85">
+    <path d="M0 50 V0" stroke="#D6F27A" stroke-width="4" stroke-linecap="round"/>
+    <path d="M2 2 H40 L32 14 L40 26 H2 Z" fill="#B6E51F"/>
+  </g>
+</svg>
