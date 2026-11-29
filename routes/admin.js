@@ -7,7 +7,16 @@ const regras = require('../src/regras');
 const mp = require('../src/mercadopago');
 const router = express.Router();
 
-const precisaAdmin = (req, res, next) => (req.session.adminId ? next() : res.redirect('/admin/entrar'));
+const precisaAdmin = (req, res, next) => {
+  if (req.session.adminId) return next();
+  if (req.query.entrou) {
+    // O login deu certo, mas o navegador não devolveu o cookie da sessão.
+    const cookie = req.headers.cookie || '';
+    console.log(`[sessao] login ok mas sem sessão na volta — cookie ${cookie.includes('connect.sid') ? 'enviado (sessão não encontrada)' : 'NÃO enviado pelo navegador'} — ${req.headers['user-agent'] || ''}`);
+    return render(res.status(401), 'entrar', { titulo: 'Painel da Cactus', erro: 'Senha correta, mas o seu navegador bloqueou o cookie de login. Libere os cookies para este site (ícone à esquerda do endereço) ou desative extensões de bloqueio e tente de novo.' });
+  }
+  res.redirect('/admin/entrar');
+};
 const precisaMaster = (req, res, next) => {
   if (res.locals.admin && res.locals.admin.papel === 'master') return next();
   req.flash('erro', 'Só o usuário master pode gerenciar os acessos.');
@@ -41,7 +50,8 @@ router.post('/entrar', async (req, res, next) => {
     req.session.regenerate((err) => {
       if (err) return next(err);
       req.session.adminId = a.id;
-      res.redirect('/admin');
+      console.log(`[login] ok para ${a.email}`);
+      res.redirect('/admin?entrou=1');
     });
   } catch (e) { next(e); }
 });
