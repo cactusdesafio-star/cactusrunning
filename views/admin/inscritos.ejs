@@ -1,0 +1,27 @@
+<%- include('topo') %>
+<h1>Inscritos</h1>
+<form class="filtros" method="get">
+  <%- include('filtro-desafio') %>
+  <div><label for="status">Pagamento</label><select id="status" name="status"><option value="">Pagos e pendentes</option><% [['pago','Pagos'],['pendente','Pendentes'],['cancelado','Cancelados']].forEach(([v,n]) => { %><option value="<%= v %>" <%= f.status === v ? 'selected' : '' %>><%= n %></option><% }) %></select></div>
+  <div style="flex:1 1 240px"><label for="busca">Buscar</label><input id="busca" name="busca" value="<%= f.busca || '' %>" placeholder="Nome, CPF, e-mail ou cidade"></div>
+  <button class="btn">Filtrar</button>
+  <a class="btn claro" href="/admin/inscritos.csv?<%= new URLSearchParams(f).toString() %>">Exportar planilha</a>
+</form>
+<p class="dica"><%= rows.length %> inscrição(ões)</p>
+<div class="card rolagem" style="padding:8px 16px">
+<% if (!rows.length) { %><div class="vazio">Nenhuma inscrição encontrada.</div><% } else { %>
+<table class="tabela">
+  <tr><th>Atleta</th><th>Desafio</th><th>Pagamento</th><th>Km</th><th>Entrega</th><th></th></tr>
+  <% rows.forEach(r => { %>
+  <tr>
+    <td><b><%= r.nome %></b><div class="dica"><%= u.formatarCpf(r.cpf) %> · <%= r.cidade %>/<%= r.uf %></div></td>
+    <td><%= r.titulo %></td>
+    <td><span class="st <%= r.status %>"><%= {pago:'Pago',pendente:'Pendente',cancelado:'Cancelado'}[r.status] %></span><div class="dica"><%= r.metodo === 'cartao' ? 'Cartão' : r.metodo === 'pix' ? 'PIX' : (r.metodo || '') %> · <%= u.brl(r.total) %></div></td>
+    <td><%= r.status === 'pago' ? `${u.km(r.prog.km)} / ${u.km(r.meta_km)}` : '—' %></td>
+    <td><% if (r.status === 'pago') { %><span class="st <%= r.entrega_status %>"><%= u.STATUS_ENTREGA[r.entrega_status].split(' —')[0] %></span><% } %></td>
+    <td style="white-space:nowrap"><a class="btn pq claro" href="/admin/inscritos/<%= r.id %>">Abrir</a> <a class="btn pq claro" href="<%= u.linkWhats(r.whatsapp) %>" target="_blank" rel="noopener">WhatsApp</a></td>
+  </tr>
+  <% }) %>
+</table><% } %>
+</div>
+<%- include('rodape') %>

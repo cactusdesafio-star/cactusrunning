@@ -1,0 +1,34 @@
+<%- include('topo') %>
+<h1>Visão geral</h1>
+<div class="kpis">
+  <div class="kpi"><span>Inscritos pagos</span><b><%= tot.pagos %></b></div>
+  <div class="kpi"><span>Arrecadado para a Cactus</span><b><%= u.brl(tot.arrecadado) %></b></div>
+  <div class="kpi"><span>Km para validar</span><b><%= tot.validar %></b></div>
+  <div class="kpi"><span>Medalhas a enviar</span><b><%= tot.enviar %></b></div>
+</div>
+<% if (mpConta) { %><div class="mp-banner on"><p><b>Mercado Pago conectado</b><%= mpConta.nome ? ' · ' + mpConta.nome : '' %>. As inscrições caem direto na conta da Cactus.</p></div><% } %>
+<div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0 14px;gap:12px;flex-wrap:wrap"><h2 style="font-size:22px">Desafios</h2><a class="btn pq lima" href="/admin/desafios/novo">+ Novo desafio</a></div>
+<% if (!desafios.length) { %><div class="card vazio">Nenhum desafio criado ainda. <a href="/admin/desafios/novo">Crie o primeiro</a>.</div><% } %>
+<div style="display:flex;flex-direction:column;gap:14px">
+<% desafios.forEach(d => { %>
+  <div class="card" style="display:grid;grid-template-columns:80px minmax(0,1fr);gap:18px;align-items:center">
+    <div style="width:80px;height:80px;border-radius:14px;overflow:hidden;background:var(--verde-3)"><% if (d.capa_id) { %><img src="/midia/<%= d.capa_id %>" alt="" style="width:100%;height:100%;object-fit:cover"><% } %></div>
+    <div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><h3 style="font-size:20px"><%= d.titulo %></h3><span class="selo-fase f-<%= d.fase.chave %>"><%= d.fase.rotulo %></span><% if (!d.publicado) { %><span class="st pendente">Rascunho</span><% } %></div>
+      <div style="display:flex;gap:22px;flex-wrap:wrap;margin-top:10px;font-size:15px;color:var(--texto-2)">
+        <span><b><%= d.pagos %></b> pagos<%= Number(d.pendentes) ? ` · ${d.pendentes} pendentes` : '' %></span>
+        <span><b><%= u.brl(d.arrecadado) %></b> para a Cactus</span>
+        <span><b><%= d.concluidos %></b> concluíram</span>
+        <a href="/admin/validacao?desafio=<%= d.id %>"><b><%= d.validar %></b> km para validar</a>
+        <a href="/admin/envios?desafio=<%= d.id %>"><b><%= d.enviar %></b> medalhas a enviar</a>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+        <a class="btn pq claro" href="/admin/inscritos?desafio=<%= d.id %>">Inscritos</a>
+        <a class="btn pq claro" href="/admin/desafios/<%= d.id %>/editar">Editar</a>
+        <a class="btn pq claro" href="/desafio/<%= d.slug %>" target="_blank" rel="noopener">Ver página ↗</a>
+      </div>
+    </div>
+  </div>
+<% }) %>
+</div>
+<%- include('rodape') %>

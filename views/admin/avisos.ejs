@@ -1,0 +1,23 @@
+<%- include('topo') %>
+<h1>Avisos aos atletas</h1>
+<div class="duas">
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <% if (!avisos.length) { %><div class="card vazio">Nenhum aviso publicado.</div><% } %>
+    <% avisos.forEach(a => { %>
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;gap:12px"><span class="dica"><%= a.desafio || 'Todos os desafios' %> · <%= u.dataHoraBR(a.criado_em) %></span>
+      <form method="post" action="/admin/avisos/<%= a.id %>/excluir" data-confirmar="Apagar este aviso?"><button class="btn pq perigo">Apagar</button></form></div>
+      <h3 style="font-size:19px;margin:6px 0"><%= a.titulo %></h3><div class="texto-longo"><%= a.texto %></div>
+    </div>
+    <% }) %>
+  </div>
+  <form class="card" method="post" action="/admin/avisos">
+    <h2 style="font-size:20px;margin-bottom:12px">Novo aviso</h2>
+    <div class="campo"><label for="desafio">Para</label><select id="desafio" name="desafio"><option value="">Todos os desafios</option><% desafios.forEach(d => { %><option value="<%= d.id %>"><%= d.titulo %></option><% }) %></select></div>
+    <div class="campo"><label for="titulo">Título</label><input id="titulo" name="titulo" required></div>
+    <div class="campo"><label for="texto">Mensagem</label><textarea id="texto" name="texto" required rows="6"></textarea></div>
+    <button class="btn lima cheio">Publicar aviso</button>
+    <p class="dica">O aviso aparece na aba “Avisos” da página do desafio.</p>
+  </form>
+</div>
+<%- include('rodape') %>

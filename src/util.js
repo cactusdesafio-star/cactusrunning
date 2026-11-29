@@ -1,0 +1,104 @@
+const { getConfig } = require('./db');
+
+// ---------- dinheiro ----------
+const brl = (centavos) => 'R$ ' + (Number(centavos || 0) / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+function parseReais(txt) {
+  const n = Number(String(txt || '').replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
+  return Number.isFinite(n) ? Math.round(n * 100) : NaN;
+}
+
+// Taxas: plataforma (Impulso) e Mercado Pago, ambas repassadas ao atleta.
+async function taxas() {
+  return {
+    plataforma: Number(process.env.TAXA_PLATAFORMA || '5') / 100,
+    pix: Number(await getConfig('taxa_mp_pix', '0.99')) / 100,
+    cartao: Number(await getConfig('taxa_mp_cartao', '4.98')) / 100,
+  };
+}
+// Calcula o total para que o organizador receba o valor base inteiro.
+// O Mercado Pago cobra a taxa dele sobre o total pago; a taxa da plataforma é separada no split.
+function calcular(valorBase, taxaPlataforma, taxaMp) {
+  const plataforma = Math.round(valorBase * taxaPlataforma);
+  let total = Math.ceil((valorBase + plataforma) / (1 - taxaMp));
+  while (total - Math.round(total * taxaMp) - plataforma < valorBase) total += 1;
+  return { valor_base: valorBase, taxa_plataforma: plataforma, taxa_mp: total - valorBase - plataforma, total };
+}
+
+// ---------- datas (sempre no fuso de Brasília na exibição) ----------
+const TZ = 'America/Sao_Paulo';
+function hojeISO() {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: TZ }).format(new Date());
+}
+function dataBR(iso) {
+  if (!iso) return '';
+  const [y, m, d] = String(iso).slice(0, 10).split('-');
+  return `${d}/${m}/${y}`;
+}
+function dataHoraBR(utc) {
+  if (!utc) return '';
+  const d = new Date(String(utc).replace(' ', 'T') + (String(utc).includes('Z') ? '' : 'Z'));
+  return new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }).format(d);
+}
+function diasEntre(a, b) {
+  return Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 86400000);
+}
+function fase(desafio) {
+  const hoje = hojeISO();
+  if (hoje < desafio.insc_inicio) return { chave: 'em-breve', rotulo: 'Em breve' };
+  if (hoje <= desafio.data_fim && hoje >= desafio.data_inicio) return { chave: 'andamento', rotulo: hoje <= desafio.insc_fim ? 'Em andamento · inscrições abertas' : 'Em andamento' };
+  if (hoje <= desafio.insc_fim) return { chave: 'abertas', rotulo: 'Inscrições abertas' };
+  if (hoje > desafio.data_fim) return { chave: 'encerrado', rotulo: 'Encerrado' };
+  return { chave: 'aguardando', rotulo: 'Inscrições encerradas' };
+}
+function inscricoesAbertas(desafio) {
+  const hoje = hojeISO();
+  return desafio.publicado && hoje >= desafio.insc_inicio && hoje <= desafio.insc_fim;
+}
+
+// ---------- texto ----------
+const km = (n) => Number(n || 0).toFixed(1).replace('.', ',');
+function slugify(s) {
+  return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+}
+const soDigitos = (s) => String(s || '').replace(/\D/g, '');
+function cpfValido(cpf) {
+  cpf = soDigitos(cpf);
+  if (cpf.length !== 11 || /^(\d)\1+$/.test(cpf)) return false;
+  for (let t = 9; t < 11; t++) {
+    let s = 0;
+    for (let i = 0; i < t; i++) s += Number(cpf[i]) * (t + 1 - i);
+    if (((s * 10) % 11) % 10 !== Number(cpf[t])) return false;
+  }
+  return true;
+}
+function formatarCpf(c) { c = soDigitos(c); return c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4'); }
+function formatarFone(f) {
+  f = soDigitos(f).replace(/^55(?=\d{10,11}$)/, '');
+  return f.length === 11 ? f.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3') : f.replace(/(\d{2})(\d{4})(\d{4})/, '($1) $2-$3');
+}
+function linkWhats(f, msg = '') {
+  let n = soDigitos(f); if (n.length <= 11) n = '55' + n;
+  return `https://wa.me/${n}${msg ? '?text=' + encodeURIComponent(msg) : ''}`;
+}
+function iniciais(nome) {
+  const p = String(nome || '').trim().split(/\s+/);
+  return ((p[0] || '')[0] + ((p.length > 1 ? p[p.length - 1] : '')[0] || '')).toUpperCase();
+}
+function nomeCurto(nome) {
+  const p = String(nome || '').trim().split(/\s+/);
+  return p.length > 1 ? `${p[0]} ${p[p.length - 1][0]}.` : p[0];
+}
+function csv(linhas) {
+  const esc = (v) => { const s = v == null ? '' : String(v); return /[";\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  return '﻿' + linhas.map((l) => l.map(esc).join(';')).join('\r\n');
+}
+
+const STATUS_ENTREGA = {
+  correndo: 'Correndo',
+  concluiu: 'Concluiu — aguardando separação',
+  separando: 'Medalha em separação',
+  enviada: 'Medalha enviada',
+  entregue: 'Medalha entregue',
+};
+
+module.exports = { brl, parseReais, taxas, calcular, hojeISO, dataBR, dataHoraBR, diasEntre, fase, inscricoesAbertas, km, slugify, soDigitos, cpfValido, formatarCpf, formatarFone, linkWhats, iniciais, nomeCurto, csv, STATUS_ENTREGA };

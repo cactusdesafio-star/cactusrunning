@@ -1,0 +1,200 @@
+<%- include('partials/topo') %>
+<%
+  const inscrito = insc && insc.status === 'pago';
+  const pct = inscrito ? Math.min(100, prog.km / desafio.meta_km * 100) : 0;
+  const falta = inscrito ? Math.max(0, desafio.meta_km - prog.km) : 0;
+  const diasRest = u.diasEntre(hoje, desafio.data_fim);
+  const abas = [['visao','Visão geral'],['regulamento','Regulamento'],['medalha','Medalha'],['ranking','Ranking'],['avisos','Avisos']];
+  if (inscrito) abas.splice(1, 0, ['meus-km','Meus km'], ['entrega','Entrega']);
+  const pendentes = atividades.filter(a => a.status === 'pendente');
+%>
+<section class="dtopo<%= aba !== 'visao' ? ' compacto' : '' %>">
+  <div class="wrap">
+    <div>
+      <span class="selo-fase f-<%= desafio.fase.chave %>"><%= desafio.fase.rotulo %></span>
+      <% if (!desafio.publicado) { %> <span class="selo-fase f-em-breve">Rascunho (só o painel vê)</span><% } %>
+      <h1 style="margin-top:14px"><%= desafio.titulo %></h1>
+      <% if (desafio.chamada) { %><p class="chamada"><%= desafio.chamada %></p><% } %>
+      <% if (aba === 'visao') { %><div class="numeros">
+        <span><b><%= u.km(desafio.meta_km) %> km</b>meta</span>
+        <span><b><%= u.dataBR(desafio.data_inicio).slice(0,5) %> a <%= u.dataBR(desafio.data_fim).slice(0,5) %></b>período</span>
+        <span><b><%= inscritos %></b>atletas</span>
+        <% if (desafio.fase.chave === 'andamento' && diasRest >= 0) { %><span><b><%= diasRest %></b><%= diasRest === 1 ? 'dia restante' : 'dias restantes' %></span><% } %>
+      </div>
+      <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap">
+        <% if (inscrito) { %><a class="btn lima" href="?aba=meus-km">+ Registrar km</a>
+        <% } else if (insc && insc.status === 'pendente') { %><a class="btn lima" href="/pagamento/<%= insc.id %>">Concluir pagamento</a>
+        <% } else if (abertas) { %><a class="btn lima" href="/desafio/<%= desafio.slug %>/inscrever">Inscrever-se · <%= u.brl(desafio.valor_centavos) %></a>
+        <% } else if (vagasEsgotadas) { %><span class="btn claro" aria-disabled="true">Vagas esgotadas</span><% } %>
+      </div><% } %>
+    </div>
+    <div class="capa"><% if (desafio.capa_id) { %><img src="/midia/<%= desafio.capa_id %>" alt="Arte do desafio <%= desafio.titulo %>"><% } %></div>
+  </div>
+</section>
+<nav class="abas" aria-label="Abas do desafio"><div class="wrap">
+  <% abas.forEach(([k, n]) => { %><a href="?aba=<%= k %>" class="<%= aba === k ? 'on' : '' %>"><%= n %><%= k === 'meus-km' && pendentes.length ? ` (${pendentes.length})` : '' %></a><% }) %>
+</div></nav>
+
+<main class="wrap conteudo">
+<% if (aba === 'visao') { %>
+  <div class="duas">
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <div class="card">
+        <h2 style="font-size:26px;margin-bottom:12px">Sobre o desafio</h2>
+        <div class="texto-longo"><%= desafio.descricao || 'Em breve mais detalhes sobre este desafio.' %></div>
+      </div>
+      <div class="card">
+        <h2 style="font-size:22px;margin-bottom:14px">Como funciona</h2>
+        <div class="trilha" style="margin:0">
+          <div class="feito">1. Inscrição</div><div class="feito">2. Corra</div><div class="feito">3. Registre os km</div><div class="feito">4. Medalha em casa</div>
+        </div>
+        <p class="texto-longo" style="margin:16px 0 0">Corra quando e onde quiser entre <b><%= u.dataBR(desafio.data_inicio) %></b> e <b><%= u.dataBR(desafio.data_fim) %></b>. Cada corrida registrada soma no seu total. Ao chegar em <b><%= u.km(desafio.meta_km) %> km</b>, sua medalha é separada e enviada para o endereço da inscrição.</p>
+      </div>
+    </div>
+    <aside style="display:flex;flex-direction:column;gap:16px">
+      <% if (inscrito) { %>
+        <div class="card progresso">
+          <span style="font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--apagado)">Seu progresso</span>
+          <div class="km" style="margin-top:8px"><%= u.km(prog.km) %> <small>/ <%= u.km(desafio.meta_km) %> km</small></div>
+          <div class="barra" role="progressbar" aria-valuenow="<%= pct.toFixed(0) %>" aria-valuemin="0" aria-valuemax="100"><i style="width:<%= pct.toFixed(1) %>%"></i></div>
+          <div class="linha-info"><span><%= falta > 0 ? `Faltam ${u.km(falta)} km` : 'Meta concluída!' %></span><span><%= minhaPos ? `${minhaPos.posicao}º no ranking` : '' %></span></div>
+          <a class="btn lima cheio" style="margin-top:16px" href="?aba=meus-km">+ Registrar km</a>
+        </div>
+      <% } %>
+      <div class="card">
+        <table class="resumo">
+          <tr><td>Meta</td><td><%= u.km(desafio.meta_km) %> km</td></tr>
+          <tr><td>Período do desafio</td><td><%= u.dataBR(desafio.data_inicio) %> a <%= u.dataBR(desafio.data_fim) %></td></tr>
+          <tr><td>Inscrições</td><td>até <%= u.dataBR(desafio.insc_fim) %></td></tr>
+          <% if (desafio.vagas) { %><tr><td>Vagas</td><td><%= Math.max(0, desafio.vagas - inscritos) %> restantes</td></tr><% } %>
+          <tr><td>Inscrição</td><td><%= u.brl(desafio.valor_centavos) %> + taxas</td></tr>
+          <tr><td>Medalha</td><td>entregue em casa</td></tr>
+        </table>
+        <% if (!inscrito && abertas) { %><a class="btn lima cheio" style="margin-top:16px" href="/desafio/<%= desafio.slug %>/inscrever">Quero participar</a><% } %>
+      </div>
+    </aside>
+  </div>
+
+<% } else if (aba === 'regulamento') { %>
+  <div class="card"><h2 style="font-size:26px;margin-bottom:12px">Regulamento</h2><div class="texto-longo"><%= desafio.regulamento || 'O regulamento será publicado em breve.' %></div></div>
+
+<% } else if (aba === 'medalha') { %>
+  <div class="duas">
+    <div class="card" style="display:flex;align-items:center;justify-content:center;background:var(--verde);min-height:360px">
+      <% if (desafio.medalha_id) { %><img src="/midia/<%= desafio.medalha_id %>" alt="Medalha do desafio <%= desafio.titulo %>" style="max-height:520px;object-fit:contain"><% } else { %><p style="color:var(--creme)">Foto da medalha em breve.</p><% } %>
+    </div>
+    <div class="card"><h2 style="font-size:24px;margin-bottom:12px">A medalha</h2><div class="texto-longo"><%= desafio.medalha_texto || 'Complete a meta e receba a medalha oficial do desafio no endereço da sua inscrição.' %></div></div>
+  </div>
+
+<% } else if (aba === 'ranking') { %>
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+      <h2 style="font-size:26px">Quem mais correu</h2>
+      <span class="dica">Soma dos km validados de <%= u.dataBR(desafio.data_inicio) %> a <%= u.dataBR(desafio.data_fim) %></span>
+    </div>
+    <% if (minhaPos) { %><p style="margin:0 0 12px;font-weight:600">Você está em <%= minhaPos.posicao %>º com <%= u.km(minhaPos.km) %> km.</p><% } %>
+    <% if (!rank.length) { %><div class="vazio">O ranking aparece assim que os primeiros km forem validados.</div><% } %>
+    <ol class="rank">
+      <% rank.slice(0, 200).forEach(r => { %>
+      <li class="<%= r.posicao === 1 && r.km > 0 ? 'top1' : '' %> <%= insc && r.inscricao_id === insc.id ? 'eu' : '' %>">
+        <span class="pos"><%= r.posicao %>º</span><span class="av" aria-hidden="true"><%= u.iniciais(r.nome) %></span>
+        <span class="nm"><b><%= u.nomeCurto(r.nome) %></b><small><%= r.cidade ? `${r.cidade}/${r.uf}` : '' %></small></span>
+        <span class="kmv"><%= u.km(r.km) %> km</span>
+      </li>
+      <% }) %>
+    </ol>
+  </div>
+
+<% } else if (aba === 'avisos') { %>
+  <div style="display:flex;flex-direction:column;gap:14px">
+    <% if (!avisos.length) { %><div class="card vazio">Nenhum aviso por enquanto.</div><% } %>
+    <% avisos.forEach(a => { %><article class="card"><span class="dica"><%= u.dataHoraBR(a.criado_em) %></span><h3 style="font-size:21px;margin:4px 0 8px"><%= a.titulo %></h3><div class="texto-longo"><%= a.texto %></div></article><% }) %>
+  </div>
+
+<% } else if (aba === 'meus-km' && inscrito) { %>
+  <div class="duas">
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <div class="card progresso">
+        <div class="km"><%= u.km(prog.km) %> <small>/ <%= u.km(desafio.meta_km) %> km</small></div>
+        <div class="barra"><i style="width:<%= pct.toFixed(1) %>%"></i></div>
+        <div class="linha-info"><span><%= prog.corridas %> corrida(s) validada(s)</span><span><%= falta > 0 ? `Faltam ${u.km(falta)} km` : 'Meta concluída!' %></span></div>
+        <% if (pendentes.length) { %><p class="dica" style="margin-top:10px"><%= pendentes.length %> registro(s) aguardando validação da Cactus (<%= u.km(pendentes.reduce((s,a)=>s+a.km,0)) %> km).</p><% } %>
+      </div>
+      <div class="card">
+        <h2 style="font-size:22px;margin-bottom:12px">Histórico</h2>
+        <% if (!atividades.length) { %><div class="vazio">Nenhuma corrida registrada ainda.</div><% } else { %>
+        <div class="rolagem"><table class="tabela">
+          <tr><th>Data</th><th>Km</th><th>Origem</th><th>Status</th><th></th></tr>
+          <% atividades.forEach(a => { const fora = a.data < desafio.data_inicio || a.data > desafio.data_fim; %>
+          <tr>
+            <td><%= u.dataBR(a.data) %></td><td><b><%= u.km(a.km) %></b></td>
+            <td><%= a.origem === 'strava' ? 'Strava' : a.origem === 'painel' ? 'Organização' : 'Manual + print' %></td>
+            <td><span class="st <%= a.status %>"><%= {aprovado:'Validado',pendente:'Em análise',recusado:'Recusado'}[a.status] %></span><% if (a.motivo) { %><div class="dica"><%= a.motivo %></div><% } %><% if (fora) { %><div class="dica">Fora do período</div><% } %></td>
+            <td><% if (a.origem === 'manual' && a.status !== 'aprovado') { %><form method="post" action="/desafio/<%= desafio.slug %>/km/<%= a.id %>/excluir" data-confirmar="Remover este registro?"><button class="btn claro pq">Remover</button></form><% } %></td>
+          </tr>
+          <% }) %>
+        </table></div><% } %>
+      </div>
+    </div>
+    <aside style="display:flex;flex-direction:column;gap:16px">
+      <% if (hoje < desafio.data_inicio) { %>
+        <div class="card"><h3 style="font-size:20px">O desafio começa em <%= u.dataBR(desafio.data_inicio) %></h3><p class="dica">A partir dessa data você já pode registrar suas corridas.</p></div>
+      <% } else if (hoje > desafio.data_fim) { %>
+        <div class="card"><h3 style="font-size:20px">Desafio encerrado</h3><p class="dica">O período para registrar corridas terminou em <%= u.dataBR(desafio.data_fim) %>.</p></div>
+      <% } else { %>
+      <form class="card" method="post" action="/desafio/<%= desafio.slug %>/km">
+        <h3 style="font-size:20px;margin-bottom:12px">Registrar corrida</h3>
+        <div class="grade2">
+          <div class="campo"><label for="data">Data</label><input id="data" type="date" name="data" required min="<%= desafio.data_inicio %>" max="<%= hoje < desafio.data_fim ? hoje : desafio.data_fim %>" value="<%= hoje <= desafio.data_fim ? hoje : desafio.data_fim %>"></div>
+          <div class="campo"><label for="km">Distância (km)</label><input id="km" name="km" inputmode="decimal" required placeholder="5,2"></div>
+        </div>
+        <div class="campo">
+          <label for="foto">Print do app ou relógio</label>
+          <input id="foto" type="file" accept="image/*" data-destino="comprovante" data-previa="previa" data-max="1400" required>
+          <input type="hidden" name="comprovante" id="comprovante">
+          <img id="previa" alt="Prévia do comprovante" hidden style="margin-top:10px;max-height:220px;border-radius:12px">
+          <p class="dica">Mostre a data e a distância. A Cactus valida em seguida.</p>
+        </div>
+        <button class="btn lima cheio">Enviar km</button>
+      </form>
+      <% if (stravaOn) { %>
+      <div class="card">
+        <h3 style="font-size:20px;margin-bottom:8px">Pelo Strava</h3>
+        <% if (stravaConectado) { %>
+          <p class="dica" style="margin:0 0 12px">Traga as corridas do período direto do Strava. Elas entram já validadas.</p>
+          <form method="post" action="/desafio/<%= desafio.slug %>/strava/sincronizar"><button class="btn cheio" style="background:#FC4C02">Sincronizar com Strava</button></form>
+        <% } else { %>
+          <p class="dica" style="margin:0 0 12px">Conecte uma vez e suas corridas entram sozinhas, sem print.</p>
+          <a class="btn cheio" style="background:#FC4C02" href="/strava/conectar?voltar=/desafio/<%= desafio.slug %>?aba=meus-km">Conectar com Strava</a>
+        <% } %>
+      </div>
+      <% } %>
+      <% } %>
+    </aside>
+  </div>
+
+<% } else if (aba === 'entrega' && inscrito) { %>
+  <% const ordem = ['concluiu','separando','enviada','entregue']; const at = ordem.indexOf(insc.entrega_status); const editavel = ['correndo','concluiu'].includes(insc.entrega_status); %>
+  <div class="duas">
+    <div class="card">
+      <h2 style="font-size:24px">Caminho da medalha</h2>
+      <div class="trilha">
+        <div class="<%= at >= 0 ? 'feito' : '' %>">Concluiu</div><div class="<%= at >= 1 ? 'feito' : '' %>">Separando</div><div class="<%= at >= 2 ? 'feito' : '' %>">Enviada</div><div class="<%= at >= 3 ? 'feito' : '' %>">Entregue</div>
+      </div>
+      <p class="texto-longo" style="margin:0"><%= insc.entrega_status === 'correndo' ? `Complete ${u.km(desafio.meta_km)} km para liberar o envio da sua medalha.` : u.STATUS_ENTREGA[insc.entrega_status] + '.' %></p>
+      <% if (insc.rastreio) { %><p style="margin-top:14px"><b>Código de rastreio:</b> <%= insc.rastreio %> · <a href="https://rastreamento.correios.com.br/app/index.php" target="_blank" rel="noopener">Rastrear nos Correios</a></p><% } %>
+    </div>
+    <form class="card" method="post" action="/desafio/<%= desafio.slug %>/endereco">
+      <h3 style="font-size:20px;margin-bottom:12px">Endereço de entrega</h3>
+      <% if (editavel) { %>
+        <%- include('partials/endereco', { e_: insc }) %>
+        <button class="btn claro cheio">Atualizar endereço</button>
+      <% } else { %>
+        <p class="texto-longo" style="margin:0"><%= insc.rua %>, <%= insc.numero %><%= insc.complemento ? ' — ' + insc.complemento : '' %><br><%= insc.bairro %> · <%= insc.cidade %>/<%= insc.uf %><br>CEP <%= String(insc.cep).replace(/(\d{5})(\d{3})/, '$1-$2') %></p>
+        <p class="dica">A medalha já saiu da fase de separação. Para mudar o endereço, fale com a Cactus.</p>
+      <% } %>
+    </form>
+  </div>
+<% } %>
+</main>
+<%- include('partials/rodape') %>

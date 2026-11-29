@@ -1,0 +1,47 @@
+<%- include('topo') %>
+<h1>Configurações</h1>
+<div class="duas">
+  <div style="display:flex;flex-direction:column;gap:18px">
+    <section class="card">
+      <h2 style="font-size:22px;margin-bottom:8px">Pagamentos via Mercado Pago</h2>
+      <% if (mpConta) { %>
+        <div class="mp-banner on" style="margin:10px 0"><p><b>Conta conectada</b><%= mpConta.nome ? ' · ' + mpConta.nome : '' %><br><span class="dica">Desde <%= u.dataHoraBR(mpConta.conectadoEm) %> · ID <%= mpConta.userId %></span></p></div>
+        <p style="color:var(--texto-2)">PIX e cartão caem direto na conta da Cactus. A taxa da plataforma é separada automaticamente em cada pagamento.</p>
+        <form method="post" action="/admin/mercadopago/desconectar" data-confirmar="Desconectar a conta? Novas inscrições não poderão ser pagas até conectar de novo."><button class="btn perigo pq">Desconectar conta</button></form>
+      <% } else { %>
+        <p style="color:var(--texto-2)">Conecte a conta do Mercado Pago da Cactus. PIX e cartão caem direto nela, e a taxa da plataforma é separada automaticamente.</p>
+        <a class="btn mp" href="/admin/mercadopago/conectar">Conectar conta Mercado Pago</a>
+        <% if (!oauth) { %><p class="dica">A Impulso Esportivo precisa configurar MP_CLIENT_ID e MP_CLIENT_SECRET no servidor antes da conexão funcionar.</p><% } %>
+      <% } %>
+    </section>
+    <form class="card" method="post" action="/admin/configuracoes/taxas">
+      <h2 style="font-size:20px;margin-bottom:8px">Taxas do Mercado Pago</h2>
+      <p class="dica" style="margin-top:0">Usadas para calcular o valor final pago pelo atleta, de forma que a Cactus receba a inscrição inteira. Ajuste se o Mercado Pago mudar as taxas da sua conta.</p>
+      <div class="grade2">
+        <div class="campo"><label for="pix">PIX (%)</label><input id="pix" name="pix" inputmode="decimal" value="<%= (taxas.pix*100).toFixed(2) %>"></div>
+        <div class="campo"><label for="cartao">Cartão (%)</label><input id="cartao" name="cartao" inputmode="decimal" value="<%= (taxas.cartao*100).toFixed(2) %>"></div>
+      </div>
+      <p class="dica" style="margin-top:0">Taxa da plataforma: <b><%= (taxas.plataforma*100).toFixed(0) %>%</b> por inscrição (definida em contrato com a Impulso Esportivo).</p>
+      <button class="btn claro">Salvar taxas</button>
+    </form>
+  </div>
+  <aside style="display:flex;flex-direction:column;gap:18px">
+    <section class="card">
+      <h2 style="font-size:20px;margin-bottom:10px">Administradores</h2>
+      <% admins.forEach(a => { %><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #ECF0E6"><span><b><%= a.nome %></b><div class="dica" style="margin:0"><%= a.email %></div></span><% if (a.id !== admin.id) { %><form method="post" action="/admin/administradores/<%= a.id %>/excluir" data-confirmar="Remover este administrador?"><button class="btn pq perigo">Remover</button></form><% } %></div><% }) %>
+      <form method="post" action="/admin/administradores" style="margin-top:14px">
+        <div class="campo"><label for="anome">Nome</label><input id="anome" name="nome" required></div>
+        <div class="campo"><label for="aemail">E-mail</label><input id="aemail" name="email" type="email" required></div>
+        <div class="campo"><label for="asenha">Senha inicial</label><input id="asenha" name="senha" type="password" minlength="6" required autocomplete="new-password"></div>
+        <button class="btn claro cheio">Adicionar administrador</button>
+      </form>
+    </section>
+    <form class="card" method="post" action="/admin/minha-senha">
+      <h2 style="font-size:20px;margin-bottom:10px">Minha senha</h2>
+      <div class="campo"><label for="atual">Senha atual</label><input id="atual" name="atual" type="password" required autocomplete="current-password"></div>
+      <div class="campo"><label for="nova">Nova senha</label><input id="nova" name="nova" type="password" minlength="6" required autocomplete="new-password"></div>
+      <button class="btn claro cheio">Trocar senha</button>
+    </form>
+  </aside>
+</div>
+<%- include('rodape') %>

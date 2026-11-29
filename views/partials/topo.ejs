@@ -1,0 +1,13 @@
+<%- include('head') %>
+<body>
+<header class="topo">
+  <div class="wrap">
+    <a class="marca" href="/"><span class="selo"><img src="/static/img/logo-cactus.png" alt=""></span><span><b>Cactus Running</b><small>Desafios virtuais</small></span></a>
+    <nav class="menu" aria-label="Principal">
+      <a href="/">Desafios</a>
+      <% if (atleta) { %><a href="/minha-conta">Minha conta</a><a href="/sair">Sair</a>
+      <% } else { %><a href="/entrar" class="cta">Entrar</a><% } %>
+    </nav>
+  </div>
+</header>
+<% if (flash) { %><div class="wrap"><div class="flash <%= flash.tipo %>" role="status"><%= flash.msg %></div></div><% } %>

@@ -1,0 +1,17 @@
+<%- include('../partials/head') %>
+<body>
+<div class="painel">
+  <aside class="lado">
+    <a class="marca" href="/admin"><span class="selo"><img src="/static/img/logo-cactus.png" alt=""></span><span><b>Cactus Running</b><small>Painel</small></span></a>
+    <nav aria-label="Painel">
+      <% const itens = [['/admin','Visão geral'],['/admin/desafios','Desafios'],['/admin/inscritos','Inscritos'],['/admin/validacao','Validação de km', contadores.validar],['/admin/envios','Envio das medalhas', contadores.enviar],['/admin/financeiro','Financeiro'],['/admin/avisos','Avisos'],['/admin/configuracoes','Configurações']]; %>
+      <% itens.forEach(([href, nome, n]) => { const on = href === '/admin' ? (caminho === '/admin' || caminho === '/admin/') : caminho.startsWith(href); %>
+        <a href="<%= href %>" class="<%= on ? 'on' : '' %>"><span><%= nome %></span><% if (n) { %><span class="badge"><%= n %></span><% } %></a>
+      <% }) %>
+      <a href="/" target="_blank" rel="noopener">Ver site ↗</a>
+    </nav>
+    <div class="rodape-lado"><%= admin.nome %><br><%= admin.email %><br><a href="/admin/sair">Sair</a></div>
+  </aside>
+  <main class="principal">
+    <% if (mpDemo) { %><div class="mp-banner off"><p><b>Modo demonstração.</b> Conecte a conta do Mercado Pago da Cactus para começar a receber as inscrições de verdade.</p><a class="btn mp pq" href="/admin/configuracoes">Conectar Mercado Pago</a></div><% } %>
+    <% if (flash) { %><div class="flash <%= flash.tipo %>" role="status" style="margin-top:0"><%= flash.msg %></div><% } %>

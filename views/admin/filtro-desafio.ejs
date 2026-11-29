@@ -1,0 +1,1 @@
+<div><label for="desafio">Desafio</label><select id="desafio" name="desafio"><option value="">Todos</option><% desafios.forEach(d => { %><option value="<%= d.id %>" <%= String(f.desafio) === String(d.id) ? 'selected' : '' %>><%= d.titulo %></option><% }) %></select></div>

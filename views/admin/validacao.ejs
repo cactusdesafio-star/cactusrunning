@@ -1,0 +1,22 @@
+<%- include('topo') %>
+<h1>Validação de km</h1>
+<form class="filtros" method="get"><%- include('filtro-desafio') %><button class="btn">Filtrar</button></form>
+<p class="dica">Confira se a data e a distância do print batem com o informado. Se o km estiver diferente, corrija antes de aprovar.</p>
+<% if (!pend.length) { %><div class="card vazio">Tudo validado por aqui.</div><% } %>
+<div class="validar">
+<% pend.forEach(a => { const fora = a.data < a.data_inicio || a.data > a.data_fim; %>
+  <div class="card">
+    <% if (a.comprovante_id) { %><img src="/midia/<%= a.comprovante_id %>" alt="Comprovante enviado por <%= a.nome %>" data-ampliar><% } %>
+    <div><b><%= a.nome %></b><div class="dica"><%= a.titulo %> · enviado <%= u.dataHoraBR(a.criado_em) %></div></div>
+    <div style="font-size:18px"><b><%= u.km(a.km) %> km</b> em <%= u.dataBR(a.data) %><% if (fora) { %> <span class="st recusado">fora do período</span><% } %></div>
+    <form method="post" action="/admin/validacao/<%= a.id %>" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+      <input type="hidden" name="voltar" value="/admin/validacao<%= f.desafio ? '?desafio=' + f.desafio : '' %>">
+      <div style="flex:0 0 110px"><label for="k<%= a.id %>">Km</label><input id="k<%= a.id %>" name="km" inputmode="decimal" value="<%= String(a.km).replace('.', ',') %>"></div>
+      <button name="acao" value="aprovar" class="btn lima">Aprovar</button>
+      <button name="acao" value="recusar" class="btn perigo">Recusar</button>
+      <div style="flex:1 1 100%"><label for="m<%= a.id %>">Motivo da recusa (o atleta vê)</label><input id="m<%= a.id %>" name="motivo" placeholder="Ex.: print sem data"></div>
+    </form>
+  </div>
+<% }) %>
+</div>
+<%- include('rodape') %>

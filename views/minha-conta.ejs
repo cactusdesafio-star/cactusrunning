@@ -1,0 +1,51 @@
+<%- include('partials/topo') %>
+<main class="wrap conteudo">
+  <h1 style="font-size:36px;font-weight:900">Olá, <%= atleta.nome.split(' ')[0] %>!</h1>
+  <p style="color:var(--texto-2)">Seus desafios, seu progresso e a entrega da medalha.</p>
+  <div class="duas" style="margin-top:20px">
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <% if (!inscricoes.length) { %><div class="card vazio">Você ainda não está em nenhum desafio. <a href="/">Ver desafios abertos</a></div><% } %>
+      <% inscricoes.forEach(i => { const pct = Math.min(100, i.prog.km / i.meta_km * 100); %>
+      <div class="card" style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+        <% if (i.capa_id) { %><img src="/midia/<%= i.capa_id %>" alt="" style="width:92px;height:92px;border-radius:14px;object-fit:cover"><% } %>
+        <div style="flex:1;min-width:220px" class="progresso">
+          <h3 style="font-size:22px"><%= i.titulo %></h3>
+          <% if (i.status === 'pago') { %>
+            <div class="barra" aria-hidden="true"><i style="width:<%= pct.toFixed(1) %>%"></i></div>
+            <div class="linha-info"><span><b><%= u.km(i.prog.km) %></b> de <%= u.km(i.meta_km) %> km</span><span class="st <%= i.entrega_status %>"><%= u.STATUS_ENTREGA[i.entrega_status] %></span></div>
+          <% } else { %>
+            <p style="margin:8px 0 0"><span class="st pendente">Pagamento pendente</span></p>
+          <% } %>
+        </div>
+        <% if (i.status === 'pago') { %><a class="btn" href="/desafio/<%= i.slug %>?aba=meus-km">Abrir</a>
+        <% } else { %><a class="btn lima" href="/pagamento/<%= i.id %>">Pagar</a><% } %>
+      </div>
+      <% }) %>
+    </div>
+    <aside style="display:flex;flex-direction:column;gap:16px">
+      <div class="card">
+        <h3 style="font-size:20px;margin-bottom:10px">Meus dados</h3>
+        <p style="margin:0;color:var(--texto-2);font-size:15px"><%= atleta.nome %><br>CPF <%= u.formatarCpf(atleta.cpf) %><br><%= atleta.email %><br><%= u.formatarFone(atleta.whatsapp) %></p>
+      </div>
+      <% if (stravaOn) { %>
+      <div class="card">
+        <h3 style="font-size:20px;margin-bottom:8px">Strava</h3>
+        <% if (stravaConectado) { %>
+          <p style="margin:0 0 12px;color:var(--texto-2);font-size:15px">Conectado. Use “Sincronizar” dentro de cada desafio.</p>
+          <form method="post" action="/strava/desconectar"><button class="btn claro pq">Desconectar</button></form>
+        <% } else { %>
+          <p style="margin:0 0 12px;color:var(--texto-2);font-size:15px">Conecte para importar suas corridas automaticamente.</p>
+          <a class="btn pq" style="background:#FC4C02" href="/strava/conectar?voltar=/minha-conta">Conectar com Strava</a>
+        <% } %>
+      </div>
+      <% } %>
+      <form class="card" method="post" action="/minha-conta/senha">
+        <h3 style="font-size:20px;margin-bottom:12px">Trocar senha</h3>
+        <div class="campo"><label for="atual">Senha atual</label><input id="atual" type="password" name="atual" required autocomplete="current-password"></div>
+        <div class="campo"><label for="nova">Nova senha</label><input id="nova" type="password" name="nova" required minlength="6" autocomplete="new-password"></div>
+        <button class="btn claro">Salvar senha</button>
+      </form>
+    </aside>
+  </div>
+</main>
+<%- include('partials/rodape') %>

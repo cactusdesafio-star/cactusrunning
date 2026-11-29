@@ -1,0 +1,9 @@
+<%- include('partials/topo') %>
+<main class="wrap"><div class="card pag">
+  <h1 style="font-size:30px;font-weight:900">Esqueci minha senha</h1>
+  <p style="color:var(--texto-2)">Fale com a equipe da Cactus Running informando seu nome e CPF. Eles geram uma senha provisória para você entrar e trocar depois em “Minha conta”.</p>
+  <% if (marca.whatsapp) { %><a class="btn lima cheio" href="<%= u.linkWhats(marca.whatsapp, 'Olá! Esqueci minha senha da plataforma de desafios. Meu nome e CPF são: ') %>" target="_blank" rel="noopener">Chamar no WhatsApp</a>
+  <% } else { %><a class="btn lima cheio" href="https://instagram.com/<%= marca.instagram %>" target="_blank" rel="noopener">Falar pelo Instagram</a><% } %>
+  <p style="text-align:center;margin-top:16px"><a href="/entrar">Voltar para entrar</a></p>
+</div></main>
+<%- include('partials/rodape') %>

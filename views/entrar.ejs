@@ -1,0 +1,15 @@
+<%- include('partials/topo') %>
+<main class="wrap"><div class="card pag">
+  <h1 style="font-size:32px;font-weight:900">Entrar</h1>
+  <p style="color:var(--texto-2);margin:8px 0 20px">Use o e-mail ou CPF da sua inscrição.</p>
+  <% if (erro) { %><div class="flash erro" role="alert"><%= erro %></div><% } %>
+  <form method="post" action="/entrar">
+    <input type="hidden" name="voltar" value="<%= voltar %>">
+    <div class="campo"><label for="login">E-mail ou CPF</label><input id="login" name="login" required autocomplete="username" value="<%= login %>"></div>
+    <div class="campo"><label for="senha">Senha</label><input id="senha" name="senha" type="password" required autocomplete="current-password"></div>
+    <button class="btn cheio">Entrar</button>
+  </form>
+  <p style="display:flex;justify-content:space-between;margin-top:18px;font-size:15px"><a href="/esqueci-senha">Esqueci minha senha</a><a href="/">Ainda não tenho conta</a></p>
+  <p class="dica" style="text-align:center">A conta é criada na sua primeira inscrição em um desafio.</p>
+</div></main>
+<%- include('partials/rodape') %>

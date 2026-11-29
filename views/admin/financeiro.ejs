@@ -1,0 +1,18 @@
+<%- include('topo') %>
+<h1>Financeiro</h1>
+<div class="kpis">
+  <div class="kpi"><span>Inscrições pagas</span><b><%= tot.pagos || 0 %></b></div>
+  <div class="kpi"><span>Recebido pela Cactus</span><b><%= u.brl(tot.cactus) %></b></div>
+  <div class="kpi"><span>Taxa da plataforma</span><b><%= u.brl(tot.plataforma) %></b></div>
+  <div class="kpi"><span>Total pago pelos atletas</span><b><%= u.brl(tot.total) %></b></div>
+</div>
+<div class="card rolagem">
+<table class="tabela">
+  <tr><th>Desafio</th><th>Pagas</th><th>PIX / Cartão</th><th>Cactus recebe</th><th>Plataforma (<%= (taxas.plataforma*100).toFixed(0) %>%)</th><th>Mercado Pago</th><th>Total pago</th></tr>
+  <% linhas.forEach(l => { %>
+  <tr><td><b><%= l.titulo %></b><div class="dica"><%= u.brl(l.valor_centavos) %> por inscrição</div></td><td><%= l.pagos %></td><td><%= l.pix || 0 %> / <%= l.cartao || 0 %></td><td><b><%= u.brl(l.cactus) %></b></td><td><%= u.brl(l.plataforma) %></td><td><%= u.brl(l.mpago) %></td><td><%= u.brl(l.total) %></td></tr>
+  <% }) %>
+</table>
+</div>
+<p class="dica">A Cactus recebe o valor integral de cada inscrição na conta do Mercado Pago. A taxa da plataforma e a do Mercado Pago são pagas pelo atleta e separadas automaticamente. A coluna “Mercado Pago” é estimada pelas taxas configuradas; o valor exato aparece no extrato do Mercado Pago.</p>
+<%- include('rodape') %>

@@ -1,0 +1,71 @@
+<%- include('topo') %>
+<a href="/admin/inscritos?desafio=<%= i.desafio_id %>" style="font-weight:600">← Inscritos</a>
+<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:8px 0 18px"><h1 style="margin:0"><%= i.nome %></h1><span class="st <%= i.status %>"><%= {pago:'Pago',pendente:'Pagamento pendente',cancelado:'Cancelado'}[i.status] %></span></div>
+<% if (novaSenha) { %><div class="flash ok">Senha provisória: <b style="font-size:20px;letter-spacing:.05em"><%= novaSenha %></b> · <a href="<%= u.linkWhats(i.whatsapp, `Olá, ${i.nome.split(' ')[0]}! Sua senha provisória da plataforma da Cactus Running é: ${novaSenha}. Entre com seu e-mail ou CPF e troque em Minha conta.`) %>" target="_blank" rel="noopener">Enviar pelo WhatsApp</a></div><% } %>
+<div class="duas">
+  <div style="display:flex;flex-direction:column;gap:18px">
+    <div class="card progresso">
+      <h2 style="font-size:20px;margin-bottom:6px"><%= i.titulo %></h2>
+      <div class="km"><%= u.km(prog.km) %> <small>/ <%= u.km(i.meta_km) %> km</small></div>
+      <div class="barra"><i style="width:<%= Math.min(100, prog.km / i.meta_km * 100).toFixed(1) %>%"></i></div>
+      <div class="linha-info"><span><%= prog.corridas %> corrida(s) validada(s)</span><span class="st <%= i.entrega_status %>"><%= u.STATUS_ENTREGA[i.entrega_status] %></span></div>
+    </div>
+    <div class="card">
+      <h2 style="font-size:20px;margin-bottom:10px">Corridas registradas</h2>
+      <% if (!atividades.length) { %><div class="vazio">Nenhuma corrida ainda.</div><% } else { %>
+      <div class="rolagem"><table class="tabela">
+        <tr><th>Data</th><th>Km</th><th>Origem</th><th>Status</th><th>Comprovante</th><th></th></tr>
+        <% atividades.forEach(a => { %>
+        <tr>
+          <td><%= u.dataBR(a.data) %><% if (a.data < i.data_inicio || a.data > i.data_fim) { %><div class="dica">fora do período</div><% } %></td><td><b><%= u.km(a.km) %></b></td>
+          <td><%= {strava:'Strava',manual:'Manual',painel:'Painel'}[a.origem] %></td>
+          <td><span class="st <%= a.status %>"><%= a.status %></span></td>
+          <td><% if (a.comprovante_id) { %><a href="/midia/<%= a.comprovante_id %>" target="_blank" rel="noopener">Ver print</a><% } %></td>
+          <td style="white-space:nowrap">
+            <form method="post" action="/admin/atividades/<%= a.id %>/revisar" style="display:inline">
+              <% if (a.status !== 'aprovado') { %><button name="acao" value="aprovar" class="btn pq claro">Aprovar</button><% } %>
+              <% if (a.status !== 'recusado') { %><button name="acao" value="recusar" class="btn pq claro">Recusar</button><% } %>
+              <button name="acao" value="excluir" class="btn pq perigo">Excluir</button>
+            </form>
+          </td>
+        </tr>
+        <% }) %>
+      </table></div><% } %>
+      <% if (i.status === 'pago') { %>
+      <form method="post" action="/admin/inscritos/<%= i.id %>/km" class="filtros" style="margin:16px 0 0">
+        <div><label for="kdata">Lançar km manualmente</label><input id="kdata" type="date" name="data" required></div>
+        <div><label for="kkm">Km</label><input id="kkm" name="km" inputmode="decimal" required></div>
+        <button class="btn claro">Lançar</button>
+      </form><% } %>
+    </div>
+  </div>
+  <aside style="display:flex;flex-direction:column;gap:18px">
+    <div class="card">
+      <p style="margin:0;color:var(--texto-2);font-size:15px">CPF <%= u.formatarCpf(i.cpf) %><br><%= i.email %><br><a href="<%= u.linkWhats(i.whatsapp) %>" target="_blank" rel="noopener"><%= u.formatarFone(i.whatsapp) %></a></p>
+      <table class="resumo" style="margin-top:12px">
+        <tr><td>Inscrição</td><td><%= u.brl(i.valor_base) %></td></tr>
+        <tr><td>Taxa da plataforma</td><td><%= u.brl(i.taxa_plataforma) %></td></tr>
+        <tr><td>Taxa Mercado Pago</td><td><%= u.brl(i.taxa_mp) %></td></tr>
+        <tr class="total"><td>Total (<%= i.metodo === 'cartao' ? 'cartão' : i.metodo || '—' %>)</td><td><%= u.brl(i.total) %></td></tr>
+      </table>
+      <p class="dica">Criada em <%= u.dataHoraBR(i.criado_em) %><%= i.pago_em ? ` · paga em ${u.dataHoraBR(i.pago_em)}` : '' %><%= i.mp_payment_id ? ` · MP ${i.mp_payment_id}` : '' %></p>
+      <form method="post" action="/admin/inscritos/<%= i.id %>/acao" style="display:flex;gap:8px;flex-wrap:wrap">
+        <% if (i.status === 'pendente') { %>
+          <button name="acao" value="verificar" class="btn pq">Consultar Mercado Pago</button>
+          <button name="acao" value="confirmar" class="btn pq claro" onclick="return confirm('Confirmar o pagamento manualmente? Use só se o atleta pagou fora da plataforma.')">Confirmar pagamento</button>
+          <button name="acao" value="cancelar" class="btn pq perigo">Cancelar</button>
+        <% } else if (i.status === 'pago') { %>
+          <button name="acao" value="reverter" class="btn pq claro" onclick="return confirm('Desfazer a confirmação? Use só se foi confirmado por engano. Não devolve dinheiro.')">Desfazer confirmação</button>
+        <% } %>
+        <button name="acao" value="senha" class="btn pq claro">Gerar senha provisória</button>
+      </form>
+    </div>
+    <form class="card" method="post" action="/admin/inscritos/<%= i.id %>/acao">
+      <h3 style="font-size:18px;margin-bottom:12px">Endereço de entrega</h3>
+      <input type="hidden" name="acao" value="endereco">
+      <%- include('../partials/endereco', { e_: i }) %>
+      <button class="btn claro cheio">Salvar endereço</button>
+    </form>
+  </aside>
+</div>
+<%- include('rodape') %>

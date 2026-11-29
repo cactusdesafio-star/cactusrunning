@@ -1,0 +1,49 @@
+<%- include('partials/topo') %>
+<main class="wrap conteudo">
+  <a href="/desafio/<%= desafio.slug %>" style="font-weight:600">← <%= desafio.titulo %></a>
+  <h1 style="font-size:36px;font-weight:900;margin:10px 0 6px">Inscrição</h1>
+  <p style="color:var(--texto-2);margin:0 0 20px"><%= u.km(desafio.meta_km) %> km entre <%= u.dataBR(desafio.data_inicio) %> e <%= u.dataBR(desafio.data_fim) %> · medalha entregue em casa</p>
+  <% if (erro) { %><div class="flash erro" role="alert"><%= erro %></div><% } %>
+  <form method="post" action="/desafio/<%= desafio.slug %>/inscrever" class="duas">
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <% if (!atleta) { %>
+      <section class="card">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+          <h2 style="font-size:22px">1. Seus dados</h2>
+          <a href="/entrar?voltar=/desafio/<%= desafio.slug %>/inscrever" style="font-weight:600">Já tenho conta</a>
+        </div>
+        <div class="campo"><label for="nome">Nome completo</label><input id="nome" name="nome" required autocomplete="name" value="<%= dados.nome || '' %>"></div>
+        <div class="grade2">
+          <div class="campo"><label for="cpf">CPF</label><input id="cpf" name="cpf" required inputmode="numeric" data-mask="cpf" value="<%= dados.cpf || '' %>" placeholder="000.000.000-00"></div>
+          <div class="campo"><label for="whatsapp">WhatsApp</label><input id="whatsapp" name="whatsapp" required inputmode="tel" autocomplete="tel" data-mask="fone" value="<%= dados.whatsapp || '' %>" placeholder="(81) 99999-9999"></div>
+        </div>
+        <div class="grade2">
+          <div class="campo"><label for="email">E-mail</label><input id="email" name="email" type="email" required autocomplete="email" value="<%= dados.email || '' %>"></div>
+          <div class="campo"><label for="senha">Crie uma senha</label><input id="senha" name="senha" type="password" required minlength="6" autocomplete="new-password"><p class="dica">Para entrar depois e registrar seus km.</p></div>
+        </div>
+      </section>
+      <% } else { %>
+      <section class="card"><h2 style="font-size:22px;margin-bottom:6px">1. Seus dados</h2><p style="margin:0;color:var(--texto-2)"><%= atleta.nome %> · CPF <%= u.formatarCpf(atleta.cpf) %> · <%= atleta.email %></p></section>
+      <% } %>
+      <section class="card">
+        <h2 style="font-size:22px;margin-bottom:4px">2. Endereço para a medalha</h2>
+        <p class="dica" style="margin:0 0 16px">É para cá que a Cactus envia sua medalha quando você completar o desafio.</p>
+        <%- include('partials/endereco', { e_: dados }) %>
+      </section>
+    </div>
+    <aside class="card" style="position:sticky;top:90px">
+      <h2 style="font-size:22px;margin-bottom:14px">3. Pagamento</h2>
+      <div class="metodos">
+        <label class="metodo"><input type="radio" name="metodo" value="pix" <%= dados.metodo !== 'cartao' ? 'checked' : '' %> data-total="Pagar <%= u.brl(valores.pix.total) %>"><b>PIX</b><span>Confirmação na hora</span><strong><%= u.brl(valores.pix.total) %></strong></label>
+        <label class="metodo"><input type="radio" name="metodo" value="cartao" <%= dados.metodo === 'cartao' ? 'checked' : '' %> data-total="Pagar <%= u.brl(valores.cartao.total) %>"><b>Cartão</b><span>Crédito, à vista</span><strong><%= u.brl(valores.cartao.total) %></strong></label>
+      </div>
+      <table class="resumo" style="margin-top:16px">
+        <tr><td>Inscrição</td><td><%= u.brl(valores.pix.valor_base) %></td></tr>
+        <tr><td>Taxas de serviço e pagamento</td><td>a partir de <%= u.brl(valores.pix.total - valores.pix.valor_base) %></td></tr>
+      </table>
+      <button class="btn lima cheio" style="margin-top:18px" data-total-botao>Pagar <%= u.brl(dados.metodo === 'cartao' ? valores.cartao.total : valores.pix.total) %></button>
+      <p class="dica" style="text-align:center">Pagamento seguro pelo Mercado Pago.</p>
+    </aside>
+  </form>
+</main>
+<%- include('partials/rodape') %>

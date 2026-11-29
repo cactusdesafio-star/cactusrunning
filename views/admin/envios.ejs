@@ -1,0 +1,29 @@
+<%- include('topo') %>
+<h1>Envio das medalhas</h1>
+<form class="filtros" method="get">
+  <%- include('filtro-desafio') %>
+  <div><label for="entrega">Etapa</label><select id="entrega" name="entrega"><option value="">Todas</option><% ['concluiu','separando','enviada','entregue'].forEach(s => { %><option value="<%= s %>" <%= f.entrega === s ? 'selected' : '' %>><%= u.STATUS_ENTREGA[s].split(' —')[0] %></option><% }) %></select></div>
+  <button class="btn">Filtrar</button>
+  <a class="btn claro" href="/admin/envios.csv?<%= new URLSearchParams(f).toString() %>">Exportar lista para etiquetas</a>
+</form>
+<p class="dica"><%= rows.length %> atleta(s) concluíram. Atualize a etapa e o código de rastreio: o atleta acompanha tudo na aba “Entrega”.</p>
+<% if (!rows.length) { %><div class="card vazio">Ninguém concluiu ainda nesse filtro.</div><% } %>
+<div style="display:flex;flex-direction:column;gap:12px">
+<% rows.forEach(r => { %>
+  <div class="card" style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:center">
+    <div>
+      <b style="font-size:17px"><%= r.nome %></b> <span class="st <%= r.entrega_status %>"><%= u.STATUS_ENTREGA[r.entrega_status].split(' —')[0] %></span>
+      <div class="dica"><%= r.titulo %> · concluiu em <%= u.dataHoraBR(r.concluido_em) %></div>
+      <p style="margin:8px 0 0;font-size:15px;color:var(--texto-2)"><%= r.rua %>, <%= r.numero %><%= r.complemento ? ' — ' + r.complemento : '' %> · <%= r.bairro %> · <%= r.cidade %>/<%= r.uf %> · CEP <%= String(r.cep).replace(/(\d{5})(\d{3})/, '$1-$2') %><%= r.referencia ? ' · Ref.: ' + r.referencia : '' %></p>
+    </div>
+    <form method="post" action="/admin/envios/<%= r.id %>" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+      <input type="hidden" name="f_desafio" value="<%= f.desafio || '' %>"><input type="hidden" name="f_entrega" value="<%= f.entrega || '' %>">
+      <div style="flex:1 1 150px"><label for="e<%= r.id %>">Etapa</label><select id="e<%= r.id %>" name="entrega_status"><% ['concluiu','separando','enviada','entregue'].forEach(s => { %><option value="<%= s %>" <%= r.entrega_status === s ? 'selected' : '' %>><%= u.STATUS_ENTREGA[s].split(' —')[0] %></option><% }) %></select></div>
+      <div style="flex:1 1 150px"><label for="r<%= r.id %>">Rastreio</label><input id="r<%= r.id %>" name="rastreio" value="<%= r.rastreio || '' %>" placeholder="AA123456789BR"></div>
+      <button class="btn">Salvar</button>
+      <a class="btn claro" href="<%= u.linkWhats(r.whatsapp, r.rastreio ? `Olá, ${r.nome.split(' ')[0]}! Sua medalha do ${r.titulo} foi enviada. Código de rastreio: ${r.rastreio}` : `Olá, ${r.nome.split(' ')[0]}! Parabéns por concluir o ${r.titulo}!`) %>" target="_blank" rel="noopener">WhatsApp</a>
+    </form>
+  </div>
+<% }) %>
+</div>
+<%- include('rodape') %>

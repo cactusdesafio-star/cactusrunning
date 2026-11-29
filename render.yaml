@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: cactusrunning
+    runtime: node
+    region: virginia
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: BASE_URL
+        sync: false
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_SENHA
+        sync: false
+      - key: MP_CLIENT_ID
+        sync: false
+      - key: MP_CLIENT_SECRET
+        sync: false
+      - key: TAXA_PLATAFORMA
+        value: "5"
+      - key: CACTUS_WHATSAPP
+        sync: false
+      - key: CACTUS_INSTAGRAM
+        value: cactusrunning_br

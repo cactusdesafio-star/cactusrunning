@@ -1,0 +1,15 @@
+<% const e = typeof e_ !== 'undefined' ? e_ : {}; %>
+<div class="grade2">
+  <div class="campo"><label for="cep">CEP</label><input id="cep" name="cep" inputmode="numeric" autocomplete="postal-code" data-mask="cep" data-cep required value="<%= e.cep ? String(e.cep).replace(/(\d{5})(\d{3})/, '$1-$2') : '' %>" placeholder="00000-000"><p class="dica" data-cep-aviso>Digite o CEP e o endereço se completa.</p></div>
+  <div class="campo"><label for="numero">Número</label><input id="numero" name="numero" required value="<%= e.numero || '' %>" autocomplete="address-line2"></div>
+</div>
+<div class="campo"><label for="rua">Rua</label><input id="rua" name="rua" required value="<%= e.rua || '' %>" autocomplete="address-line1"></div>
+<div class="grade2">
+  <div class="campo"><label for="complemento">Complemento <span style="font-weight:400">(opcional)</span></label><input id="complemento" name="complemento" value="<%= e.complemento || '' %>" placeholder="Apto, bloco, casa"></div>
+  <div class="campo"><label for="bairro">Bairro</label><input id="bairro" name="bairro" required value="<%= e.bairro || '' %>"></div>
+</div>
+<div class="grade2">
+  <div class="campo"><label for="cidade">Cidade</label><input id="cidade" name="cidade" required value="<%= e.cidade || '' %>" autocomplete="address-level2"></div>
+  <div class="campo"><label for="uf">UF</label><input id="uf" name="uf" required maxlength="2" value="<%= e.uf || '' %>" autocomplete="address-level1" style="text-transform:uppercase"></div>
+</div>
+<div class="campo"><label for="referencia">Ponto de referência <span style="font-weight:400">(opcional)</span></label><input id="referencia" name="referencia" value="<%= e.referencia || '' %>"></div>

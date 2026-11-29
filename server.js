@@ -1,0 +1,95 @@
+require('dotenv').config();
+const path = require('path');
+const crypto = require('crypto');
+const express = require('express');
+const session = require('express-session');
+const bcrypt = require('bcryptjs');
+
+const { migrar, one, q, run } = require('./src/db');
+const { TursoStore, limparExpiradas } = require('./src/sessao');
+const util = require('./src/util');
+const regras = require('./src/regras');
+const mp = require('./src/mercadopago');
+
+const app = express();
+app.set('view engine', 'ejs');
+app.set('views', path.join(__dirname, 'views'));
+app.set('trust proxy', 1);
+app.disable('x-powered-by');
+
+app.use(express.urlencoded({ extended: false, limit: '6mb' }));
+app.use(express.json({ limit: '1mb' }));
+app.use('/static', express.static(path.join(__dirname, 'public'), { maxAge: '7d' }));
+
+app.use(session({
+  store: new TursoStore(),
+  secret: process.env.SESSION_SECRET || 'troque-esta-chave-no-render',
+  resave: false,
+  saveUninitialized: false,
+  cookie: { httpOnly: true, sameSite: 'lax', secure: process.env.NODE_ENV === 'production', maxAge: 30 * 864e5 },
+}));
+
+// Variáveis disponíveis em todas as telas
+app.use(async (req, res, next) => {
+  try {
+    res.locals.u = util;
+    res.locals.caminho = req.path;
+    res.locals.flash = req.session.flash || null;
+    delete req.session.flash;
+    res.locals.atleta = req.session.atletaId ? await one('SELECT id, nome, email, cpf, whatsapp FROM atletas WHERE id = ?', [req.session.atletaId]) : null;
+    res.locals.admin = req.session.adminId ? await one('SELECT id, nome, email FROM admins WHERE id = ?', [req.session.adminId]) : null;
+    res.locals.marca = {
+      whatsapp: process.env.CACTUS_WHATSAPP || '',
+      instagram: process.env.CACTUS_INSTAGRAM || 'cactusrunning_br',
+    };
+    req.flash = (tipo, msg) => { req.session.flash = { tipo, msg }; };
+    next();
+  } catch (e) { next(e); }
+});
+
+// Mídias (capas e medalhas são públicas; comprovantes só o painel vê)
+app.get('/midia/:id', async (req, res, next) => {
+  try {
+    const m = await one('SELECT mime, dados, privado FROM midias WHERE id = ?', [Number(req.params.id)]);
+    if (!m || (m.privado && !req.session.adminId)) return res.status(404).end();
+    res.set('Content-Type', m.mime);
+    res.set('Cache-Control', m.privado ? 'private, no-store' : 'public, max-age=604800, immutable');
+    res.send(Buffer.from(m.dados, 'base64'));
+  } catch (e) { next(e); }
+});
+
+app.use('/webhooks', require('./routes/webhooks'));
+app.use('/admin', require('./routes/admin'));
+app.use('/', require('./routes/publico'));
+
+app.use((req, res) => res.status(404).render('erro', { titulo: 'Página não encontrada', msg: 'O endereço que você abriu não existe ou foi removido.' }));
+app.use((err, req, res, _next) => {
+  console.error(err);
+  res.status(500).render('erro', { titulo: 'Algo deu errado', msg: 'Tivemos um problema ao abrir esta página. Tente de novo em instantes.' });
+});
+
+async function iniciar() {
+  await migrar();
+  // Primeiro acesso ao painel: cria o administrador a partir das variáveis de ambiente
+  const existe = await one('SELECT COUNT(*) AS n FROM admins');
+  if (Number(existe.n) === 0) {
+    const email = (process.env.ADMIN_EMAIL || 'admin@cactusrunning.com.br').toLowerCase();
+    const senha = process.env.ADMIN_SENHA || crypto.randomBytes(6).toString('base64url');
+    await run('INSERT INTO admins (nome, email, senha_hash) VALUES (?, ?, ?)', ['Cactus Running', email, await bcrypt.hash(senha, 10)]);
+    console.log(`\n>> Administrador criado: ${email} / senha: ${process.env.ADMIN_SENHA ? '(a de ADMIN_SENHA)' : senha}\n`);
+  }
+  const porta = process.env.PORT || 3000;
+  app.listen(porta, () => console.log(`Cactus Running rodando na porta ${porta}`));
+
+  // Conciliação: a cada 2 minutos confere pagamentos pendentes das últimas 24h
+  setInterval(async () => {
+    try {
+      const pend = await q("SELECT * FROM inscricoes WHERE status = 'pendente' AND (mp_payment_id IS NOT NULL OR mp_preference_id IS NOT NULL) AND criado_em > datetime('now', '-1 day')");
+      for (const i of pend) await regras.verificarInscricao(i).catch((e) => console.warn('conciliação', i.id, e.message));
+      await mp.renovarSePreciso().catch(() => {});
+      await limparExpiradas();
+    } catch (e) { console.warn('conciliação', e.message); }
+  }, 120000);
+}
+
+iniciar();

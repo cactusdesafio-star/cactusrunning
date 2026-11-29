@@ -1,0 +1,36 @@
+<%- include('partials/topo') %>
+<section class="hero">
+  <div class="wrap">
+    <h1>Corra onde estiver. <span>A medalha vai até você.</span></h1>
+    <p>Escolha um desafio, registre seus quilômetros pelo celular e receba a medalha em casa quando completar.</p>
+    <div class="passos">
+      <div><b>1</b><span>Inscreva-se e informe o endereço da medalha</span></div>
+      <div><b>2</b><span>Corra no seu ritmo, onde quiser</span></div>
+      <div><b>3</b><span>Registre os km com o print do app ou pelo Strava</span></div>
+      <div><b>4</b><span>Bateu a meta? A medalha vai para sua casa</span></div>
+    </div>
+  </div>
+</section>
+<main class="wrap">
+  <% if (!desafios.length) { %>
+    <div class="vazio"><h2 style="font-size:28px">Novos desafios em breve</h2><p>Siga <a href="https://instagram.com/<%= marca.instagram %>">@<%= marca.instagram %></a> para saber quando abrir.</p></div>
+  <% } else { %>
+  <div class="lista-desafios">
+    <% desafios.forEach(d => { %>
+    <a class="dcard" href="/desafio/<%= d.slug %>">
+      <div class="capa">
+        <% if (d.capa_id) { %><img src="/midia/<%= d.capa_id %>" alt="Arte do desafio <%= d.titulo %>" loading="lazy"><% } %>
+        <span class="selo-fase f-<%= d.fase.chave %>"><%= d.fase.rotulo %></span>
+      </div>
+      <div class="corpo">
+        <h3><%= d.titulo %></h3>
+        <span class="meta"><%= u.km(d.meta_km) %> km · de <%= u.dataBR(d.data_inicio) %> a <%= u.dataBR(d.data_fim) %></span>
+        <% if (d.chamada) { %><span class="meta"><%= d.chamada %></span><% } %>
+        <div class="preco"><b><%= u.brl(d.valor_centavos) %></b><span class="btn pq <%= d.fase.chave === 'abertas' || d.fase.rotulo.includes('abertas') ? 'lima' : 'claro' %>"><%= d.fase.chave === 'encerrado' ? 'Ver resultado' : (d.fase.rotulo.includes('abertas') ? 'Inscrever-se' : 'Ver desafio') %></span></div>
+      </div>
+    </a>
+    <% }) %>
+  </div>
+  <% } %>
+</main>
+<%- include('partials/rodape') %>

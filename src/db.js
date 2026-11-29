@@ -1,0 +1,77 @@
+// Banco de dados: Turso (libSQL) em produção, arquivo SQLite local em desenvolvimento.
+const { createClient } = require('@libsql/client');
+
+const url = process.env.TURSO_DATABASE_URL || 'file:./dados.db';
+const db = createClient({ url, authToken: process.env.TURSO_AUTH_TOKEN || undefined });
+
+const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS config (chave TEXT PRIMARY KEY, valor TEXT)`,
+  `CREATE TABLE IF NOT EXISTS sessoes (sid TEXT PRIMARY KEY, dados TEXT NOT NULL, expira INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS admins (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL, email TEXT NOT NULL UNIQUE,
+     senha_hash TEXT NOT NULL, criado_em TEXT DEFAULT (datetime('now')))`,
+  `CREATE TABLE IF NOT EXISTS midias (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, mime TEXT NOT NULL, dados TEXT NOT NULL, privado INTEGER NOT NULL DEFAULT 0,
+     criado_em TEXT DEFAULT (datetime('now')))`,
+  `CREATE TABLE IF NOT EXISTS desafios (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL UNIQUE, titulo TEXT NOT NULL,
+     chamada TEXT, descricao TEXT, regulamento TEXT, medalha_texto TEXT,
+     meta_km REAL NOT NULL, valor_centavos INTEGER NOT NULL,
+     insc_inicio TEXT NOT NULL, insc_fim TEXT NOT NULL,
+     data_inicio TEXT NOT NULL, data_fim TEXT NOT NULL,
+     vagas INTEGER, capa_id INTEGER, medalha_id INTEGER,
+     publicado INTEGER NOT NULL DEFAULT 0, criado_em TEXT DEFAULT (datetime('now')))`,
+  `CREATE TABLE IF NOT EXISTS atletas (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL, cpf TEXT NOT NULL UNIQUE,
+     email TEXT NOT NULL UNIQUE, whatsapp TEXT NOT NULL, senha_hash TEXT NOT NULL,
+     criado_em TEXT DEFAULT (datetime('now')))`,
+  `CREATE TABLE IF NOT EXISTS inscricoes (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, desafio_id INTEGER NOT NULL, atleta_id INTEGER NOT NULL,
+     status TEXT NOT NULL DEFAULT 'pendente', metodo TEXT,
+     valor_base INTEGER NOT NULL, taxa_plataforma INTEGER NOT NULL, taxa_mp INTEGER NOT NULL, total INTEGER NOT NULL,
+     mp_payment_id TEXT, mp_preference_id TEXT, pix_qr TEXT, pix_copia TEXT, pix_expira TEXT,
+     cep TEXT, rua TEXT, numero TEXT, complemento TEXT, bairro TEXT, cidade TEXT, uf TEXT, referencia TEXT,
+     entrega_status TEXT NOT NULL DEFAULT 'correndo', rastreio TEXT, concluido_em TEXT,
+     pago_em TEXT, criado_em TEXT DEFAULT (datetime('now')),
+     UNIQUE (desafio_id, atleta_id))`,
+  `CREATE TABLE IF NOT EXISTS atividades (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, inscricao_id INTEGER NOT NULL, data TEXT NOT NULL,
+     km REAL NOT NULL, origem TEXT NOT NULL DEFAULT 'manual', strava_id TEXT, comprovante_id INTEGER,
+     status TEXT NOT NULL DEFAULT 'pendente', motivo TEXT, criado_em TEXT DEFAULT (datetime('now')),
+     UNIQUE (inscricao_id, strava_id))`,
+  `CREATE TABLE IF NOT EXISTS avisos (
+     id INTEGER PRIMARY KEY AUTOINCREMENT, desafio_id INTEGER, titulo TEXT NOT NULL, texto TEXT NOT NULL,
+     criado_em TEXT DEFAULT (datetime('now')))`,
+  `CREATE TABLE IF NOT EXISTS strava (
+     atleta_id INTEGER PRIMARY KEY, athlete_id TEXT, access_token TEXT, refresh_token TEXT, expira INTEGER,
+     ultima_sync TEXT)`,
+  `CREATE INDEX IF NOT EXISTS ix_insc_desafio ON inscricoes(desafio_id, status)`,
+  `CREATE INDEX IF NOT EXISTS ix_ativ_insc ON atividades(inscricao_id, status)`,
+];
+
+async function migrar() {
+  for (const sql of SCHEMA) await db.execute(sql);
+}
+
+async function q(sql, args = []) {
+  const r = await db.execute({ sql, args });
+  return r.rows.map((row) => ({ ...row }));
+}
+async function one(sql, args = []) {
+  const rows = await q(sql, args);
+  return rows[0] || null;
+}
+async function run(sql, args = []) {
+  const r = await db.execute({ sql, args });
+  return { lastId: r.lastInsertRowid != null ? Number(r.lastInsertRowid) : null, changes: r.rowsAffected };
+}
+
+async function getConfig(chave, padrao = null) {
+  const r = await one('SELECT valor FROM config WHERE chave = ?', [chave]);
+  return r ? r.valor : padrao;
+}
+async function setConfig(chave, valor) {
+  await run('INSERT INTO config (chave, valor) VALUES (?, ?) ON CONFLICT(chave) DO UPDATE SET valor = excluded.valor', [chave, valor == null ? null : String(valor)]);
+}
+
+module.exports = { db, migrar, q, one, run, getConfig, setConfig };

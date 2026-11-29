@@ -1,0 +1,48 @@
+<%- include('topo') %>
+<a href="/admin/desafios" style="font-weight:600">← Desafios</a>
+<h1 style="margin-top:8px"><%= d.id ? 'Editar desafio' : 'Novo desafio' %></h1>
+<% if (erro) { %><div class="flash erro" role="alert"><%= erro %></div><% } %>
+<form method="post" class="duas">
+  <div style="display:flex;flex-direction:column;gap:18px">
+    <section class="card">
+      <h2 style="font-size:20px;margin-bottom:14px">Informações</h2>
+      <div class="campo"><label for="titulo">Nome do desafio</label><input id="titulo" name="titulo" required value="<%= d.titulo || '' %>" placeholder="Ex.: Eu Corro Só Pela Banana"></div>
+      <div class="campo"><label for="chamada">Frase curta</label><input id="chamada" name="chamada" value="<%= d.chamada || '' %>" placeholder="Ex.: 100 km em 45 dias, no seu ritmo"></div>
+      <div class="campo"><label for="descricao">Sobre o desafio</label><textarea id="descricao" name="descricao" rows="6"><%= d.descricao || '' %></textarea></div>
+      <div class="campo"><label for="regulamento">Regulamento</label><textarea id="regulamento" name="regulamento" rows="10"><%= d.regulamento || '' %></textarea></div>
+      <div class="campo"><label for="medalha_texto">Sobre a medalha</label><textarea id="medalha_texto" name="medalha_texto" rows="4"><%= d.medalha_texto || '' %></textarea></div>
+    </section>
+    <section class="card">
+      <h2 style="font-size:20px;margin-bottom:14px">Datas</h2>
+      <div class="grade2">
+        <div class="campo"><label for="insc_inicio">Inscrições abrem</label><input id="insc_inicio" type="date" name="insc_inicio" required value="<%= d.insc_inicio || '' %>"></div>
+        <div class="campo"><label for="insc_fim">Inscrições fecham</label><input id="insc_fim" type="date" name="insc_fim" required value="<%= d.insc_fim || '' %>"></div>
+        <div class="campo"><label for="data_inicio">Desafio começa</label><input id="data_inicio" type="date" name="data_inicio" required value="<%= d.data_inicio || '' %>"></div>
+        <div class="campo"><label for="data_fim">Desafio termina</label><input id="data_fim" type="date" name="data_fim" required value="<%= d.data_fim || '' %>"></div>
+      </div>
+      <p class="dica" style="margin:0">Só contam para o ranking e para a meta as corridas feitas entre o início e o fim do desafio.</p>
+    </section>
+  </div>
+  <aside style="display:flex;flex-direction:column;gap:18px">
+    <section class="card">
+      <div class="grade2">
+        <div class="campo"><label for="meta_km">Meta (km)</label><input id="meta_km" name="meta_km" inputmode="decimal" required value="<%= d.meta_km != null ? String(d.meta_km).replace('.', ',') : '' %>"></div>
+        <div class="campo"><label for="valor">Valor (R$)</label><input id="valor" name="valor" inputmode="decimal" required value="<%= d.valor_txt || (d.valor_centavos ? (d.valor_centavos/100).toFixed(2).replace('.', ',') : '') %>" placeholder="42,99"></div>
+      </div>
+      <div class="campo"><label for="vagas">Limite de vagas <span style="font-weight:400">(opcional)</span></label><input id="vagas" name="vagas" type="number" min="1" value="<%= d.vagas || '' %>"></div>
+      <div class="campo"><label for="slug">Endereço da página</label><input id="slug" name="slug" value="<%= d.slug || '' %>" placeholder="gerado a partir do nome"><p class="dica">/desafio/<b><%= d.slug || 'nome-do-desafio' %></b></p></div>
+      <p class="dica" style="margin-top:0">O valor é o que a Cactus recebe por inscrição. As taxas da plataforma e do Mercado Pago são somadas ao valor pago pelo atleta.</p>
+      <label style="display:flex;gap:10px;align-items:center;font-size:16px;color:var(--texto)"><input type="checkbox" name="publicado" value="1" style="width:22px;min-height:22px" <%= d.publicado ? 'checked' : '' %>> Publicar no site</label>
+    </section>
+    <section class="card">
+      <div class="campo"><label for="capaf">Arte do desafio (capa)</label>
+        <% if (d.capa_id) { %><img src="/midia/<%= d.capa_id %>" alt="Capa atual" style="max-height:180px;border-radius:12px;margin-bottom:8px"><% } %>
+        <input id="capaf" type="file" accept="image/*" data-destino="capa" data-previa="capaprev" data-max="1400"><input type="hidden" name="capa" id="capa"><img id="capaprev" alt="Prévia" hidden style="max-height:180px;border-radius:12px;margin-top:8px"></div>
+      <div class="campo"><label for="medf">Foto da medalha</label>
+        <% if (d.medalha_id) { %><img src="/midia/<%= d.medalha_id %>" alt="Medalha atual" style="max-height:180px;border-radius:12px;margin-bottom:8px"><% } %>
+        <input id="medf" type="file" accept="image/*" data-destino="medalha" data-previa="medprev" data-max="1400"><input type="hidden" name="medalha" id="medalha"><img id="medprev" alt="Prévia" hidden style="max-height:180px;border-radius:12px;margin-top:8px"></div>
+    </section>
+    <button class="btn lima cheio">Salvar desafio</button>
+  </aside>
+</form>
+<%- include('rodape') %>
