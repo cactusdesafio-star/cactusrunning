@@ -4,7 +4,7 @@
   <aside class="lado">
     <a class="marca" href="/admin"><span class="selo"><img src="/static/img/logo-cactus.png" alt=""></span><span><b>Cactus Running</b><small>Painel</small></span></a>
     <nav aria-label="Painel">
-      <% const itens = [['/admin','Visão geral'],['/admin/desafios','Desafios'],['/admin/inscritos','Inscritos'],['/admin/validacao','Validação de km', contadores.validar],['/admin/envios','Envio das medalhas', contadores.enviar],['/admin/financeiro','Financeiro'],['/admin/avisos','Avisos'],['/admin/configuracoes','Configurações']]; %>
+      <% const itens = [['/admin','Visão geral'],['/admin/desafios','Desafios'],['/admin/inscritos','Inscritos'],['/admin/validacao','Conferência de km'],['/admin/envios','Envio das medalhas', contadores.enviar],['/admin/financeiro','Financeiro'],['/admin/avisos','Avisos'],['/admin/configuracoes','Configurações']]; %>
       <% itens.forEach(([href, nome, n]) => { const on = href === '/admin' ? (caminho === '/admin' || caminho === '/admin/') : caminho.startsWith(href); %>
         <a href="<%= href %>" class="<%= on ? 'on' : '' %>"><span><%= nome %></span><% if (n) { %><span class="badge"><%= n %></span><% } %></a>
       <% }) %>

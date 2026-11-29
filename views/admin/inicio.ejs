@@ -3,7 +3,7 @@
 <div class="kpis">
   <div class="kpi"><span>Inscritos pagos</span><b><%= tot.pagos %></b></div>
   <div class="kpi"><span>Arrecadado para a Cactus</span><b><%= u.brl(tot.arrecadado) %></b></div>
-  <div class="kpi"><span>Km para validar</span><b><%= tot.validar %></b></div>
+  <div class="kpi"><span>Km lançados (24h)</span><b><%= tot.validar %></b></div>
   <div class="kpi"><span>Medalhas a enviar</span><b><%= tot.enviar %></b></div>
 </div>
 <% if (mpConta) { %><div class="mp-banner on"><p><b>Mercado Pago conectado</b><%= mpConta.nome ? ' · ' + mpConta.nome : '' %>. As inscrições caem direto na conta da Cactus.</p></div><% } %>
@@ -19,7 +19,7 @@
         <span><b><%= d.pagos %></b> pagos<%= Number(d.pendentes) ? ` · ${d.pendentes} pendentes` : '' %></span>
         <span><b><%= u.brl(d.arrecadado) %></b> para a Cactus</span>
         <span><b><%= d.concluidos %></b> concluíram</span>
-        <a href="/admin/validacao?desafio=<%= d.id %>"><b><%= d.validar %></b> km para validar</a>
+        <a href="/admin/validacao?desafio=<%= d.id %>"><b><%= d.validar %></b> km lançados nas últimas 24h</a>
         <a href="/admin/envios?desafio=<%= d.id %>"><b><%= d.enviar %></b> medalhas a enviar</a>
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">

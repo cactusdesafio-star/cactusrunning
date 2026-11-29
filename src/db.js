@@ -53,6 +53,8 @@ async function migrar() {
   for (const sql of SCHEMA) await db.execute(sql);
   // bancos criados antes da coluna "papel"
   const cols = (await db.execute('PRAGMA table_info(admins)')).rows.map((r) => r.name);
+  // km agora é validado automaticamente
+  await db.execute("UPDATE atividades SET status = 'aprovado' WHERE status = 'pendente'");
   if (!cols.includes('papel')) await db.execute("ALTER TABLE admins ADD COLUMN papel TEXT NOT NULL DEFAULT 'admin'");
 }
 

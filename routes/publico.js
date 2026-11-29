@@ -289,8 +289,10 @@ router.post('/desafio/:slug/km', precisaLogin, async (req, res, next) => {
     let comp;
     try { comp = await salvarImagem(req.body.comprovante, true); } catch (_) { comp = null; }
     if (!comp) { req.flash('erro', 'Anexe o print do aplicativo ou do relógio como comprovante.'); return res.redirect(volta); }
-    await run('INSERT INTO atividades (inscricao_id, data, km, origem, comprovante_id, status) VALUES (?, ?, ?, \'manual\', ?, \'pendente\')', [insc.id, data, kmv, comp]);
-    req.flash('ok', `${u.km(kmv)} km enviados! Eles entram no seu total assim que a Cactus validar o comprovante.`);
+    // Validação automática: o km entra no total na hora. A organização pode conferir e corrigir depois.
+    await run('INSERT INTO atividades (inscricao_id, data, km, origem, comprovante_id, status) VALUES (?, ?, ?, \'manual\', ?, \'aprovado\')', [insc.id, data, kmv, comp]);
+    await regras.atualizarConclusao(insc.id);
+    req.flash('ok', `${u.km(kmv)} km registrados e somados ao seu total!`);
     res.redirect(volta);
   } catch (e) { next(e); }
 });
@@ -298,7 +300,8 @@ router.post('/desafio/:slug/km/:id/excluir', precisaLogin, async (req, res, next
   try {
     const { d, insc } = await inscricaoPaga(req);
     if (!insc) return res.redirect('/');
-    await run("DELETE FROM atividades WHERE id = ? AND inscricao_id = ? AND origem = 'manual' AND status != 'aprovado'", [Number(req.params.id), insc.id]);
+    await run("DELETE FROM atividades WHERE id = ? AND inscricao_id = ? AND origem = 'manual'", [Number(req.params.id), insc.id]);
+    await regras.atualizarConclusao(insc.id);
     req.flash('ok', 'Registro removido.');
     res.redirect(`/desafio/${d.slug}?aba=meus-km`);
   } catch (e) { next(e); }

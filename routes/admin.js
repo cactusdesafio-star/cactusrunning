@@ -61,7 +61,7 @@ router.use(precisaAdmin);
 router.use(async (req, res, next) => {
   try {
     res.locals.contadores = {
-      validar: Number((await one("SELECT COUNT(*) AS n FROM atividades WHERE status = 'pendente'")).n),
+      validar: 0,
       enviar: Number((await one("SELECT COUNT(*) AS n FROM inscricoes WHERE status = 'pago' AND entrega_status IN ('concluiu','separando')")).n),
     };
     res.locals.mpDemo = await mp.modoDemo();
@@ -77,7 +77,7 @@ router.get('/', async (req, res, next) => {
         (SELECT COUNT(*) FROM inscricoes i WHERE i.desafio_id = d.id AND i.status = 'pendente') AS pendentes,
         (SELECT COALESCE(SUM(valor_base), 0) FROM inscricoes i WHERE i.desafio_id = d.id AND i.status = 'pago') AS arrecadado,
         (SELECT COUNT(*) FROM inscricoes i WHERE i.desafio_id = d.id AND i.status = 'pago' AND i.entrega_status != 'correndo') AS concluidos,
-        (SELECT COUNT(*) FROM atividades a JOIN inscricoes i ON i.id = a.inscricao_id WHERE i.desafio_id = d.id AND a.status = 'pendente') AS validar,
+        (SELECT COUNT(*) FROM atividades a JOIN inscricoes i ON i.id = a.inscricao_id WHERE i.desafio_id = d.id AND a.origem = 'manual' AND a.criado_em >= datetime('now', '-1 day')) AS validar,
         (SELECT COUNT(*) FROM inscricoes i WHERE i.desafio_id = d.id AND i.status = 'pago' AND i.entrega_status IN ('concluiu','separando')) AS enviar
       FROM desafios d ORDER BY d.data_inicio DESC`);
     desafios.forEach((d) => { d.fase = u.fase(d); });
@@ -228,8 +228,8 @@ router.get('/validacao', async (req, res, next) => {
     if (req.query.desafio) { filtro = 'AND i.desafio_id = ?'; args.push(Number(req.query.desafio)); }
     const pend = await q(`SELECT a.*, at.nome, at.whatsapp, d.titulo, d.data_inicio, d.data_fim, i.id AS insc_id
       FROM atividades a JOIN inscricoes i ON i.id = a.inscricao_id JOIN atletas at ON at.id = i.atleta_id JOIN desafios d ON d.id = i.desafio_id
-      WHERE a.status = 'pendente' ${filtro} ORDER BY a.criado_em ASC LIMIT 100`, args);
-    render(res, 'validacao', { titulo: 'Validação de km', pend, f: req.query, desafios: await listaDesafios() });
+      WHERE a.origem = 'manual' ${filtro} ORDER BY a.criado_em DESC LIMIT 100`, args);
+    render(res, 'validacao', { titulo: 'Conferência de km', pend, f: req.query, desafios: await listaDesafios() });
   } catch (e) { next(e); }
 });
 router.post('/validacao/:id', async (req, res, next) => {

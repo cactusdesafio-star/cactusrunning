@@ -130,7 +130,7 @@
             <td><%= u.dataBR(a.data) %></td><td><b><%= u.km(a.km) %></b></td>
             <td><%= a.origem === 'strava' ? 'Strava' : a.origem === 'painel' ? 'Organização' : 'Manual + print' %></td>
             <td><span class="st <%= a.status %>"><%= {aprovado:'Validado',pendente:'Em análise',recusado:'Recusado'}[a.status] %></span><% if (a.motivo) { %><div class="dica"><%= a.motivo %></div><% } %><% if (fora) { %><div class="dica">Fora do período</div><% } %></td>
-            <td><% if (a.origem === 'manual' && a.status !== 'aprovado') { %><form method="post" action="/desafio/<%= desafio.slug %>/km/<%= a.id %>/excluir" data-confirmar="Remover este registro?"><button class="btn claro pq">Remover</button></form><% } %></td>
+            <td><% if (a.origem === 'manual') { %><form method="post" action="/desafio/<%= desafio.slug %>/km/<%= a.id %>/excluir" data-confirmar="Remover este registro?"><button class="btn claro pq">Remover</button></form><% } %></td>
           </tr>
           <% }) %>
         </table></div><% } %>
@@ -153,7 +153,7 @@
           <input id="foto" type="file" accept="image/*" data-destino="comprovante" data-previa="previa" data-max="1400" required>
           <input type="hidden" name="comprovante" id="comprovante">
           <img id="previa" alt="Prévia do comprovante" hidden style="margin-top:10px;max-height:220px;border-radius:12px">
-          <p class="dica">Mostre a data e a distância. A Cactus valida em seguida.</p>
+          <p class="dica">Mostre a data e a distância. O km entra no seu total na hora; a Cactus pode conferir o print depois.</p>
         </div>
         <button class="btn lima cheio">Enviar km</button>
       </form>
