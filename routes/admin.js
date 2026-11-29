@@ -280,22 +280,60 @@ router.post('/inscritos/:id/km', async (req, res, next) => {
 });
 
 // ---------- Envio das medalhas ----------
+// Agrupado por estado e cidade para facilitar a separação e a postagem.
+const norm = (t) => String(t || '').trim().toUpperCase();
 async function filtrarEnvios(qs) {
   const cond = ["i.status = 'pago'", "i.entrega_status != 'correndo'"], args = [];
   if (qs.desafio) { cond.push('i.desafio_id = ?'); args.push(Number(qs.desafio)); }
   if (qs.entrega) { cond.push('i.entrega_status = ?'); args.push(qs.entrega); }
+  if (qs.uf) { cond.push('UPPER(TRIM(i.uf)) = ?'); args.push(norm(qs.uf)); }
+  if (qs.cidade) { cond.push('UPPER(TRIM(i.cidade)) = ?'); args.push(norm(qs.cidade)); }
   return q(`SELECT i.*, at.nome, at.cpf, at.whatsapp, at.email, d.titulo FROM inscricoes i JOIN atletas at ON at.id = i.atleta_id JOIN desafios d ON d.id = i.desafio_id
-    WHERE ${cond.join(' AND ')} ORDER BY CASE i.entrega_status WHEN 'concluiu' THEN 0 WHEN 'separando' THEN 1 WHEN 'enviada' THEN 2 ELSE 3 END, i.concluido_em ASC`, args);
+    WHERE ${cond.join(' AND ')} ORDER BY UPPER(TRIM(i.uf)), UPPER(TRIM(i.cidade)),
+    CASE i.entrega_status WHEN 'concluiu' THEN 0 WHEN 'separando' THEN 1 WHEN 'enviada' THEN 2 ELSE 3 END, at.nome`, args);
+}
+function agrupar(rows) {
+  const estados = [];
+  for (const r of rows) {
+    const uf = norm(r.uf) || '—', cid = norm(r.cidade) || 'SEM CIDADE';
+    let e = estados.find((x) => x.uf === uf);
+    if (!e) { e = { uf, total: 0, pendentes: 0, cidades: [] }; estados.push(e); }
+    let c = e.cidades.find((x) => x.chave === cid);
+    if (!c) { c = { chave: cid, nome: String(r.cidade || 'Sem cidade').trim(), total: 0, pendentes: 0, itens: [] }; e.cidades.push(c); }
+    const pend = ['concluiu', 'separando'].includes(r.entrega_status) ? 1 : 0;
+    c.itens.push(r); c.total += 1; c.pendentes += pend; e.total += 1; e.pendentes += pend;
+  }
+  return estados;
 }
 router.get('/envios', async (req, res, next) => {
-  try { render(res, 'envios', { titulo: 'Envio das medalhas', rows: await filtrarEnvios(req.query), f: req.query, desafios: await listaDesafios() }); } catch (e) { next(e); }
+  try {
+    const rows = await filtrarEnvios(req.query);
+    // opções dos filtros (sem o filtro de estado/cidade aplicado)
+    const base = await filtrarEnvios({ desafio: req.query.desafio, entrega: req.query.entrega });
+    const ufs = [...new Set(base.map((r) => norm(r.uf)).filter(Boolean))].sort();
+    const cidades = [...new Map(base.filter((r) => !req.query.uf || norm(r.uf) === norm(req.query.uf)).map((r) => [norm(r.cidade), String(r.cidade || '').trim()])).entries()]
+      .filter(([k]) => k).sort((a, b) => a[0].localeCompare(b[0])).map(([chave, nome]) => ({ chave, nome }));
+    render(res, 'envios', { titulo: 'Envio das medalhas', rows, grupos: agrupar(rows), resumo: agrupar(base), ufs, cidades, f: req.query, desafios: await listaDesafios() });
+  } catch (e) { next(e); }
 });
 router.get('/envios.csv', async (req, res, next) => {
   try {
     const rows = await filtrarEnvios(req.query);
-    const linhas = [['Inscrição', 'Desafio', 'Destinatário', 'CPF', 'WhatsApp', 'CEP', 'Rua', 'Número', 'Complemento', 'Bairro', 'Cidade', 'UF', 'Referência', 'Status', 'Rastreio', 'Concluiu em']];
-    rows.forEach((r) => linhas.push([r.id, r.titulo, r.nome, u.formatarCpf(r.cpf), u.formatarFone(r.whatsapp), r.cep, r.rua, r.numero, r.complemento, r.bairro, r.cidade, r.uf, r.referencia, u.STATUS_ENTREGA[r.entrega_status], r.rastreio, u.dataHoraBR(r.concluido_em)]));
+    const linhas = [['UF', 'Cidade', 'Inscrição', 'Desafio', 'Destinatário', 'CPF', 'WhatsApp', 'CEP', 'Rua', 'Número', 'Complemento', 'Bairro', 'Referência', 'Status', 'Rastreio', 'Concluiu em']];
+    rows.forEach((r) => linhas.push([norm(r.uf), String(r.cidade || '').trim(), r.id, r.titulo, r.nome, u.formatarCpf(r.cpf), u.formatarFone(r.whatsapp), r.cep, r.rua, r.numero, r.complemento, r.bairro, r.referencia, u.STATUS_ENTREGA[r.entrega_status], r.rastreio, u.dataHoraBR(r.concluido_em)]));
     res.set('Content-Type', 'text/csv; charset=utf-8').set('Content-Disposition', 'attachment; filename="lista-de-envio.csv"').send(u.csv(linhas));
+  } catch (e) { next(e); }
+});
+const voltaEnvios = (b) => '/admin/envios?' + new URLSearchParams({ desafio: b.f_desafio || '', entrega: b.f_entrega || '', uf: b.f_uf || '', cidade: b.f_cidade || '' }).toString() + (b.ancora ? '#' + encodeURIComponent(b.ancora) : '');
+router.post('/envios/lote', async (req, res, next) => {
+  try {
+    const st = ['concluiu', 'separando', 'enviada', 'entregue'].includes(req.body.entrega_status) ? req.body.entrega_status : null;
+    const ids = String(req.body.ids || '').split(',').map(Number).filter((n) => n > 0);
+    if (st && ids.length) {
+      await run(`UPDATE inscricoes SET entrega_status = ? WHERE status = 'pago' AND entrega_status != 'correndo' AND id IN (${ids.map(() => '?').join(',')})`, [st, ...ids]);
+      req.flash('ok', `${ids.length} medalha(s) atualizada(s) para “${u.STATUS_ENTREGA[st].split(' —')[0]}”.`);
+    }
+    res.redirect(voltaEnvios(req.body));
   } catch (e) { next(e); }
 });
 router.post('/envios/:id', async (req, res, next) => {
@@ -303,8 +341,7 @@ router.post('/envios/:id', async (req, res, next) => {
     const st = ['concluiu', 'separando', 'enviada', 'entregue'].includes(req.body.entrega_status) ? req.body.entrega_status : 'concluiu';
     await run('UPDATE inscricoes SET entrega_status = ?, rastreio = ? WHERE id = ? AND status = \'pago\'', [st, String(req.body.rastreio || '').trim() || null, Number(req.params.id)]);
     req.flash('ok', 'Entrega atualizada.');
-    const qs = new URLSearchParams({ desafio: req.body.f_desafio || '', entrega: req.body.f_entrega || '' }).toString();
-    res.redirect('/admin/envios?' + qs);
+    res.redirect(voltaEnvios(req.body));
   } catch (e) { next(e); }
 });
 

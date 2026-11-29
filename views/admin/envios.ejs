@@ -3,27 +3,63 @@
 <form class="filtros" method="get">
   <%- include('filtro-desafio') %>
   <div><label for="entrega">Etapa</label><select id="entrega" name="entrega"><option value="">Todas</option><% ['concluiu','separando','enviada','entregue'].forEach(s => { %><option value="<%= s %>" <%= f.entrega === s ? 'selected' : '' %>><%= u.STATUS_ENTREGA[s].split(' —')[0] %></option><% }) %></select></div>
+  <div><label for="uf">Estado</label><select id="uf" name="uf" onchange="this.form.cidade.value='';this.form.submit()"><option value="">Todos</option><% ufs.forEach(x => { %><option value="<%= x %>" <%= (f.uf||'').toUpperCase() === x ? 'selected' : '' %>><%= x %></option><% }) %></select></div>
+  <div><label for="cidade">Cidade</label><select id="cidade" name="cidade"><option value="">Todas</option><% cidades.forEach(c => { %><option value="<%= c.nome %>" <%= (f.cidade||'').trim().toUpperCase() === c.chave ? 'selected' : '' %>><%= c.nome %></option><% }) %></select></div>
   <button class="btn">Filtrar</button>
   <a class="btn claro" href="/admin/envios.csv?<%= new URLSearchParams(f).toString() %>">Exportar lista para etiquetas</a>
 </form>
-<p class="dica"><%= rows.length %> atleta(s) concluíram. Atualize a etapa e o código de rastreio: o atleta acompanha tudo na aba “Entrega”.</p>
-<% if (!rows.length) { %><div class="card vazio">Ninguém concluiu ainda nesse filtro.</div><% } %>
-<div style="display:flex;flex-direction:column;gap:12px">
-<% rows.forEach(r => { %>
-  <div class="card" style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:center">
-    <div>
-      <b style="font-size:17px"><%= r.nome %></b> <span class="st <%= r.entrega_status %>"><%= u.STATUS_ENTREGA[r.entrega_status].split(' —')[0] %></span>
-      <div class="dica"><%= r.titulo %> · concluiu em <%= u.dataHoraBR(r.concluido_em) %></div>
-      <p style="margin:8px 0 0;font-size:15px;color:var(--texto-2)"><%= r.rua %>, <%= r.numero %><%= r.complemento ? ' — ' + r.complemento : '' %> · <%= r.bairro %> · <%= r.cidade %>/<%= r.uf %> · CEP <%= String(r.cep).replace(/(\d{5})(\d{3})/, '$1-$2') %><%= r.referencia ? ' · Ref.: ' + r.referencia : '' %></p>
+
+<% if (resumo.length) { %>
+<section class="card" style="margin-bottom:18px">
+  <h2 style="font-size:19px;margin-bottom:4px">Medalhas por estado e cidade</h2>
+  <p class="dica" style="margin-top:0">Em destaque, as que ainda faltam postar. Toque numa cidade para ver só os atletas dela.</p>
+  <div class="mapa-envio">
+  <% resumo.forEach(e => { %>
+    <div class="uf-bloco">
+      <a class="uf-nome" href="?<%= new URLSearchParams({ desafio: f.desafio || '', entrega: f.entrega || '', uf: e.uf }).toString() %>"><b><%= e.uf %></b> <span><%= e.total %> medalha(s)<%= e.pendentes ? ` · ${e.pendentes} a postar` : '' %></span></a>
+      <div class="chips"><% e.cidades.forEach(c => { %><a class="chip <%= c.pendentes ? 'pend' : '' %>" href="?<%= new URLSearchParams({ desafio: f.desafio || '', entrega: f.entrega || '', uf: e.uf, cidade: c.nome }).toString() %>"><%= c.nome %> <b><%= c.total %></b></a><% }) %></div>
     </div>
-    <form method="post" action="/admin/envios/<%= r.id %>" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
-      <input type="hidden" name="f_desafio" value="<%= f.desafio || '' %>"><input type="hidden" name="f_entrega" value="<%= f.entrega || '' %>">
-      <div style="flex:1 1 150px"><label for="e<%= r.id %>">Etapa</label><select id="e<%= r.id %>" name="entrega_status"><% ['concluiu','separando','enviada','entregue'].forEach(s => { %><option value="<%= s %>" <%= r.entrega_status === s ? 'selected' : '' %>><%= u.STATUS_ENTREGA[s].split(' —')[0] %></option><% }) %></select></div>
-      <div style="flex:1 1 150px"><label for="r<%= r.id %>">Rastreio</label><input id="r<%= r.id %>" name="rastreio" value="<%= r.rastreio || '' %>" placeholder="AA123456789BR"></div>
-      <button class="btn">Salvar</button>
-      <a class="btn claro" href="<%= u.linkWhats(r.whatsapp, r.rastreio ? `Olá, ${r.nome.split(' ')[0]}! Sua medalha do ${r.titulo} foi enviada. Código de rastreio: ${r.rastreio}` : `Olá, ${r.nome.split(' ')[0]}! Parabéns por concluir o ${r.titulo}!`) %>" target="_blank" rel="noopener">WhatsApp</a>
-    </form>
+  <% }) %>
   </div>
+</section>
+<% } %>
+
+<p class="dica"><%= rows.length %> atleta(s) neste filtro. Atualize a etapa e o código de rastreio: o atleta acompanha tudo na aba “Entrega”.</p>
+<% if (!rows.length) { %><div class="card vazio">Ninguém concluiu ainda nesse filtro.</div><% } %>
+
+<% grupos.forEach(e => { %>
+  <h2 class="envio-uf"><%= e.uf %> <small><%= e.total %> medalha(s)<%= e.pendentes ? ` · ${e.pendentes} a postar` : '' %></small></h2>
+  <% e.cidades.forEach(c => { const ancora = e.uf + '-' + c.chave; %>
+  <div class="envio-cidade" id="<%= ancora %>">
+    <div class="envio-cidade-topo">
+      <h3><%= c.nome %> <small><%= c.total %> · <%= c.pendentes %> a postar</small></h3>
+      <form method="post" action="/admin/envios/lote" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap" data-confirmar="Atualizar as <%= c.total %> medalha(s) de <%= c.nome %>?">
+        <input type="hidden" name="ids" value="<%= c.itens.map(i => i.id).join(',') %>">
+        <input type="hidden" name="f_desafio" value="<%= f.desafio || '' %>"><input type="hidden" name="f_entrega" value="<%= f.entrega || '' %>"><input type="hidden" name="f_uf" value="<%= f.uf || '' %>"><input type="hidden" name="f_cidade" value="<%= f.cidade || '' %>"><input type="hidden" name="ancora" value="<%= ancora %>">
+        <label for="l<%= ancora %>" class="sr">Etapa para toda a cidade</label>
+        <select id="l<%= ancora %>" name="entrega_status" style="min-height:38px;width:auto"><% ['separando','enviada','entregue'].forEach(s => { %><option value="<%= s %>"><%= u.STATUS_ENTREGA[s].split(' —')[0] %></option><% }) %></select>
+        <button class="btn pq claro">Aplicar à cidade toda</button>
+      </form>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+    <% c.itens.forEach(r => { %>
+      <div class="card" style="display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px;align-items:center">
+        <div>
+          <b style="font-size:17px"><%= r.nome %></b> <span class="st <%= r.entrega_status %>"><%= u.STATUS_ENTREGA[r.entrega_status].split(' —')[0] %></span>
+          <div class="dica"><%= r.titulo %> · concluiu em <%= u.dataHoraBR(r.concluido_em) %></div>
+          <p style="margin:8px 0 0;font-size:15px;color:var(--texto-2)"><%= r.rua %>, <%= r.numero %><%= r.complemento ? ' — ' + r.complemento : '' %> · <%= r.bairro %> · <%= r.cidade %>/<%= r.uf %> · CEP <%= String(r.cep).replace(/(\d{5})(\d{3})/, '$1-$2') %><%= r.referencia ? ' · Ref.: ' + r.referencia : '' %></p>
+        </div>
+        <form method="post" action="/admin/envios/<%= r.id %>" style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">
+          <input type="hidden" name="f_desafio" value="<%= f.desafio || '' %>"><input type="hidden" name="f_entrega" value="<%= f.entrega || '' %>"><input type="hidden" name="f_uf" value="<%= f.uf || '' %>"><input type="hidden" name="f_cidade" value="<%= f.cidade || '' %>"><input type="hidden" name="ancora" value="<%= ancora %>">
+          <div style="flex:1 1 150px"><label for="e<%= r.id %>">Etapa</label><select id="e<%= r.id %>" name="entrega_status"><% ['concluiu','separando','enviada','entregue'].forEach(s => { %><option value="<%= s %>" <%= r.entrega_status === s ? 'selected' : '' %>><%= u.STATUS_ENTREGA[s].split(' —')[0] %></option><% }) %></select></div>
+          <div style="flex:1 1 150px"><label for="r<%= r.id %>">Rastreio</label><input id="r<%= r.id %>" name="rastreio" value="<%= r.rastreio || '' %>" placeholder="AA123456789BR"></div>
+          <button class="btn">Salvar</button>
+          <a class="btn claro" href="<%= u.linkWhats(r.whatsapp, r.rastreio ? `Olá, ${r.nome.split(' ')[0]}! Sua medalha do ${r.titulo} foi enviada. Código de rastreio: ${r.rastreio}` : `Olá, ${r.nome.split(' ')[0]}! Parabéns por concluir o ${r.titulo}!`) %>" target="_blank" rel="noopener">WhatsApp</a>
+        </form>
+      </div>
+    <% }) %>
+    </div>
+  </div>
+  <% }) %>
 <% }) %>
-</div>
 <%- include('rodape') %>

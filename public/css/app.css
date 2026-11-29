@@ -206,3 +206,19 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(182,229,31,.55);b
   .abas{top:60px}
   .tabela{font-size:14px}.tabela td,.tabela th{padding:10px 6px}
 }
+
+/* envio por estado e cidade */
+.mapa-envio{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;margin-top:12px}
+.uf-bloco{border:1px solid var(--linha);border-radius:14px;padding:12px}
+.uf-nome{display:flex;align-items:baseline;gap:8px;text-decoration:none;color:var(--texto)}
+.uf-nome b{font-family:var(--f-titulo);font-size:22px}
+.uf-nome span{font-size:13px;color:var(--apagado)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{display:inline-flex;gap:6px;align-items:center;padding:5px 10px;border-radius:999px;background:var(--creme);border:1px solid var(--linha);font-size:13px;color:var(--texto);text-decoration:none}
+.chip.pend{background:#EEF8C9;border-color:#C9E46A}
+.chip b{font-weight:800}
+.envio-uf{font-size:26px;margin:28px 0 6px;padding-bottom:6px;border-bottom:2px solid var(--lima)}
+.envio-uf small,.envio-cidade h3 small{font-family:var(--f-texto);font-size:14px;font-weight:500;color:var(--apagado)}
+.envio-cidade{margin:14px 0 18px;scroll-margin-top:90px}
+.envio-cidade-topo{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.envio-cidade h3{font-size:19px}
