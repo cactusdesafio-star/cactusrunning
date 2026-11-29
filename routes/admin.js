@@ -28,7 +28,16 @@ router.get('/entrar', (req, res) => (req.session.adminId ? res.redirect('/admin'
 router.post('/entrar', async (req, res, next) => {
   try {
     const a = await one('SELECT * FROM admins WHERE email = ?', [String(req.body.email || '').trim().toLowerCase()]);
-    if (!a || !(await bcrypt.compare(String(req.body.senha || ''), a.senha_hash))) return render(res.status(401), 'entrar', { titulo: 'Painel da Cactus', erro: 'E-mail ou senha incorretos.' });
+    const senha = String(req.body.senha || '');
+    let ok = !!a && (await bcrypt.compare(senha, a.senha_hash) || await bcrypt.compare(senha.trim(), a.senha_hash));
+    // Recuperação do master: a senha definida em ADMIN_SENHA no Render sempre funciona para ele.
+    const envSenha = String(process.env.ADMIN_SENHA || '').trim();
+    if (!ok && a && a.papel === 'master' && envSenha && senha.trim() === envSenha) {
+      ok = true;
+      await run('UPDATE admins SET senha_hash = ? WHERE id = ?', [await bcrypt.hash(envSenha, 10), a.id]);
+    }
+    if (!ok) console.log(`[login] falhou para ${String(req.body.email || '').trim().toLowerCase()} (${a ? 'senha não confere' : 'e-mail não cadastrado'})`);
+    if (!ok) return render(res.status(401), 'entrar', { titulo: 'Painel da Cactus', erro: 'E-mail ou senha incorretos.' });
     req.session.regenerate((err) => {
       if (err) return next(err);
       req.session.adminId = a.id;

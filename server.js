@@ -72,10 +72,10 @@ async function iniciar() {
   await migrar();
   // Usuário master (Impulso Esportivo): criado a partir das variáveis de ambiente.
   // Só o master cria e remove os acessos da organização no painel.
-  const emailMaster = (process.env.ADMIN_EMAIL || 'admin@impulsoesportivo.com.br').toLowerCase();
+  const emailMaster = (process.env.ADMIN_EMAIL || 'admin@impulsoesportivo.com.br').trim().toLowerCase();
   const master = await one('SELECT id FROM admins WHERE email = ?', [emailMaster]);
   if (!master) {
-    const senha = process.env.ADMIN_SENHA || crypto.randomBytes(6).toString('base64url');
+    const senha = (process.env.ADMIN_SENHA || '').trim() || crypto.randomBytes(6).toString('base64url');
     await run("INSERT INTO admins (nome, email, senha_hash, papel) VALUES (?, ?, ?, 'master')", ['Impulso Esportivo', emailMaster, await bcrypt.hash(senha, 10)]);
     console.log(`\n>> Usuário master criado: ${emailMaster} / senha: ${process.env.ADMIN_SENHA ? '(a de ADMIN_SENHA)' : senha}\n`);
   } else {
