@@ -6,8 +6,8 @@
   <div style="display:flex;flex-direction:column;gap:18px">
     <div class="card progresso">
       <h2 style="font-size:20px;margin-bottom:6px"><%= i.titulo %></h2>
-      <div class="km"><%= u.km(prog.km) %> <small>/ <%= u.km(i.meta_km) %> km</small></div>
-      <div class="barra"><i style="width:<%= Math.min(100, prog.km / i.meta_km * 100).toFixed(1) %>%"></i></div>
+      <div class="km"><%= u.km(prog.km) %> <small><%= u.livre(i) ? 'km · KM Livre' : `/ ${u.km(i.meta_km)} km` %></small></div>
+      <div class="barra"><i style="width:<%= u.pctMeta(prog.km, i.meta_km).toFixed(1) %>%"></i></div>
       <div class="linha-info"><span><%= prog.corridas %> corrida(s) validada(s)</span><span class="st <%= i.entrega_status %>"><%= u.STATUS_ENTREGA[i.entrega_status] %></span></div>
     </div>
     <div class="card">

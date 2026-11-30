@@ -109,14 +109,15 @@ router.post(['/desafios/novo', '/desafios/:id/editar'], async (req, res, next) =
   const d = {
     ...(atual || {}), titulo: String(b.titulo || '').trim(), chamada: String(b.chamada || '').trim(), descricao: String(b.descricao || '').trim(),
     regulamento: String(b.regulamento || '').trim(), medalha_texto: String(b.medalha_texto || '').trim(),
-    meta_km: Number(String(b.meta_km || '').replace(',', '.')), valor_centavos: u.parseReais(b.valor),
+    tipo: b.tipo === 'livre' ? 'livre' : 'meta',
+    meta_km: b.tipo === 'livre' ? 0 : Number(String(b.meta_km || '').replace(',', '.')), valor_centavos: u.parseReais(b.valor),
     insc_inicio: b.insc_inicio, insc_fim: b.insc_fim, duracao_dias: Math.round(Number(b.duracao_dias)),
     vagas: b.vagas ? Number(b.vagas) : null, publicado: b.publicado ? 1 : 0, slug: u.slugify(b.slug || b.titulo),
   };
   const volta = (erro) => render(res.status(400), 'desafio-form', { titulo: id ? 'Editar desafio' : 'Novo desafio', d: { ...d, valor_txt: b.valor }, erro });
   try {
     if (!d.titulo) return volta('Dê um nome ao desafio.');
-    if (!(d.meta_km > 0)) return volta('Informe a meta em km.');
+    if (b.tipo !== 'livre' && !(d.meta_km > 0)) return volta('Informe a meta em km (ou escolha KM Livre).');
     if (!(d.valor_centavos > 0)) return volta('Informe o valor da inscrição.');
     for (const k of ['insc_inicio', 'insc_fim']) if (!/^\d{4}-\d{2}-\d{2}$/.test(d[k] || '')) return volta('Preencha as datas das inscrições.');
     if (d.insc_fim < d.insc_inicio) return volta('O fim das inscrições precisa ser depois do início.');

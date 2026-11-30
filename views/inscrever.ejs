@@ -2,7 +2,7 @@
 <main class="wrap conteudo">
   <a href="/desafio/<%= desafio.slug %>" style="font-weight:600">← <%= desafio.titulo %></a>
   <h1 style="font-size:36px;font-weight:900;margin:10px 0 6px">Inscrição</h1>
-  <p style="color:var(--texto-2);margin:0 0 20px"><%= u.km(desafio.meta_km) %> km em <%= desafio.duracao_dias %> dias, contados a partir da sua inscrição · medalha entregue em casa</p>
+  <p style="color:var(--texto-2);margin:0 0 20px"><%= u.livre(desafio) ? 'KM Livre: corra a distância que quiser' : u.km(desafio.meta_km) + ' km' %> em <%= desafio.duracao_dias %> dias, contados a partir da sua inscrição · medalha entregue em casa</p>
   <% if (erro) { %><div class="flash erro" role="alert"><%= erro %></div><% } %>
   <form method="post" action="/desafio/<%= desafio.slug %>/inscrever" class="duas">
     <div style="display:flex;flex-direction:column;gap:20px">

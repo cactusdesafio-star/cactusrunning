@@ -43,6 +43,10 @@ function dataHoraBR(utc) {
 function diasEntre(a, b) {
   return Math.round((new Date(b + 'T12:00:00Z') - new Date(a + 'T12:00:00Z')) / 86400000);
 }
+// KM Livre: desafio sem meta fixa (meta_km = 0). Qualquer distância registrada conclui.
+const livre = (d) => !(Number(d && d.meta_km) > 0);
+const pctMeta = (km, meta) => (Number(meta) > 0 ? Math.min(100, km / meta * 100) : (km > 0 ? 100 : 0));
+const textoMeta = (d) => (livre(d) ? 'KM Livre' : `${km(d.meta_km)} km`);
 function somarDias(iso, n) {
   const d = new Date(iso + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
@@ -110,4 +114,4 @@ const STATUS_ENTREGA = {
   entregue: 'Medalha entregue',
 };
 
-module.exports = { brl, parseReais, taxas, calcular, hojeISO, dataBR, dataHoraBR, diasEntre, somarDias, periodoDe, fase, inscricoesAbertas, km, slugify, soDigitos, cpfValido, formatarCpf, formatarFone, linkWhats, iniciais, nomeCurto, csv, STATUS_ENTREGA };
+module.exports = { livre, pctMeta, textoMeta, brl, parseReais, taxas, calcular, hojeISO, dataBR, dataHoraBR, diasEntre, somarDias, periodoDe, fase, inscricoesAbertas, km, slugify, soDigitos, cpfValido, formatarCpf, formatarFone, linkWhats, iniciais, nomeCurto, csv, STATUS_ENTREGA };

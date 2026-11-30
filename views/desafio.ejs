@@ -1,8 +1,10 @@
 <%- include('partials/topo') %>
 <%
   const inscrito = insc && insc.status === 'pago';
-  const pct = inscrito ? Math.min(100, prog.km / desafio.meta_km * 100) : 0;
-  const falta = inscrito ? Math.max(0, desafio.meta_km - prog.km) : 0;
+  const livre = u.livre(desafio);
+  const pct = inscrito ? u.pctMeta(prog.km, desafio.meta_km) : 0;
+  const falta = inscrito && !livre ? Math.max(0, desafio.meta_km - prog.km) : 0;
+  const msgMeta = livre ? (prog && prog.km > 0 ? 'Desafio concluído! Continue somando km.' : 'Registre sua primeira corrida para concluir') : (falta > 0 ? `Faltam ${u.km(falta)} km` : 'Meta concluída!');
   const per = inscrito ? u.periodoDe(insc, desafio) : null;
   const diasRest = per ? u.diasEntre(hoje, per.fim) : -1;
   const abas = [['visao','Visão geral'],['regulamento','Regulamento'],['medalha','Medalha'],['ranking','Ranking'],['avisos','Avisos']];
@@ -17,7 +19,7 @@
       <h1 style="margin-top:14px"><%= desafio.titulo %></h1>
       <% if (desafio.chamada) { %><p class="chamada"><%= desafio.chamada %></p><% } %>
       <% if (aba === 'visao') { %><div class="numeros">
-        <span><b><%= u.km(desafio.meta_km) %> km</b>meta</span>
+        <span><b><%= u.textoMeta(desafio) %></b><%= livre ? 'qualquer distância' : 'meta' %></span>
         <span><b><%= desafio.duracao_dias %> dias</b><%= per ? `seu período: ${u.dataBR(per.inicio).slice(0,5)} a ${u.dataBR(per.fim).slice(0,5)}` : 'a partir da inscrição' %></span>
         <span><b><%= inscritos %></b>atletas</span>
         <% if (per && diasRest >= 0 && hoje >= per.inicio) { %><span><b><%= diasRest %></b><%= diasRest === 1 ? 'dia restante' : 'dias restantes' %></span><% } %>
@@ -49,22 +51,22 @@
         <div class="trilha" style="margin:0">
           <div class="feito">1. Inscrição</div><div class="feito">2. Corra</div><div class="feito">3. Registre os km</div><div class="feito">4. Medalha em casa</div>
         </div>
-        <p class="texto-longo" style="margin:16px 0 0">Você tem <b><%= desafio.duracao_dias %> dias</b>, contados a partir do dia da sua inscrição, para correr quando e onde quiser. Cada corrida registrada soma no seu total. Ao chegar em <b><%= u.km(desafio.meta_km) %> km</b>, sua medalha é separada e enviada para o endereço da inscrição.</p>
+        <p class="texto-longo" style="margin:16px 0 0">Você tem <b><%= desafio.duracao_dias %> dias</b>, contados a partir do dia da sua inscrição, para correr quando e onde quiser. Cada corrida registrada soma no seu total. <%- livre ? 'É <b>KM Livre</b>: vale qualquer distância. Com a sua primeira corrida registrada, a medalha já é separada e enviada para o endereço da inscrição.' : `Ao chegar em <b>${u.km(desafio.meta_km)} km</b>, sua medalha é separada e enviada para o endereço da inscrição.` %></p>
       </div>
     </div>
     <aside style="display:flex;flex-direction:column;gap:16px">
       <% if (inscrito) { %>
         <div class="card progresso">
           <span style="font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--apagado)">Seu progresso</span>
-          <div class="km" style="margin-top:8px"><%= u.km(prog.km) %> <small>/ <%= u.km(desafio.meta_km) %> km</small></div>
+          <div class="km" style="margin-top:8px"><%= u.km(prog.km) %> <small><%= livre ? 'km corridos' : `/ ${u.km(desafio.meta_km)} km` %></small></div>
           <div class="barra" role="progressbar" aria-valuenow="<%= pct.toFixed(0) %>" aria-valuemin="0" aria-valuemax="100"><i style="width:<%= pct.toFixed(1) %>%"></i></div>
-          <div class="linha-info"><span><%= falta > 0 ? `Faltam ${u.km(falta)} km` : 'Meta concluída!' %></span><span><%= minhaPos ? `${minhaPos.posicao}º no ranking` : '' %></span></div>
+          <div class="linha-info"><span><%= msgMeta %></span><span><%= minhaPos ? `${minhaPos.posicao}º no ranking` : '' %></span></div>
           <a class="btn lima cheio" style="margin-top:16px" href="?aba=meus-km">+ Registrar km</a>
         </div>
       <% } %>
       <div class="card">
         <table class="resumo">
-          <tr><td>Meta</td><td><%= u.km(desafio.meta_km) %> km</td></tr>
+          <tr><td>Meta</td><td><%= livre ? 'KM Livre (qualquer distância)' : u.km(desafio.meta_km) + ' km' %></td></tr>
           <tr><td>Duração</td><td><%= desafio.duracao_dias %> dias a partir da inscrição</td></tr>
           <% if (per) { %><tr><td>Seu período</td><td><%= u.dataBR(per.inicio) %> a <%= u.dataBR(per.fim) %></td></tr><% } %>
           <tr><td>Inscrições</td><td>até <%= u.dataBR(desafio.insc_fim) %></td></tr>
@@ -117,9 +119,9 @@
   <div class="duas">
     <div style="display:flex;flex-direction:column;gap:20px">
       <div class="card progresso">
-        <div class="km"><%= u.km(prog.km) %> <small>/ <%= u.km(desafio.meta_km) %> km</small></div>
+        <div class="km"><%= u.km(prog.km) %> <small><%= livre ? 'km corridos' : `/ ${u.km(desafio.meta_km)} km` %></small></div>
         <div class="barra"><i style="width:<%= pct.toFixed(1) %>%"></i></div>
-        <div class="linha-info"><span><%= prog.corridas %> corrida(s) validada(s)</span><span><%= falta > 0 ? `Faltam ${u.km(falta)} km` : 'Meta concluída!' %></span></div>
+        <div class="linha-info"><span><%= prog.corridas %> corrida(s) validada(s)</span><span><%= msgMeta %></span></div>
         <% if (pendentes.length) { %><p class="dica" style="margin-top:10px"><%= pendentes.length %> registro(s) aguardando validação da Cactus (<%= u.km(pendentes.reduce((s,a)=>s+a.km,0)) %> km).</p><% } %>
       </div>
       <div class="card">
@@ -181,7 +183,7 @@
       <div class="trilha">
         <div class="<%= at >= 0 ? 'feito' : '' %>">Concluiu</div><div class="<%= at >= 1 ? 'feito' : '' %>">Separando</div><div class="<%= at >= 2 ? 'feito' : '' %>">Enviada</div><div class="<%= at >= 3 ? 'feito' : '' %>">Entregue</div>
       </div>
-      <p class="texto-longo" style="margin:0"><%= insc.entrega_status === 'correndo' ? `Complete ${u.km(desafio.meta_km)} km para liberar o envio da sua medalha.` : u.STATUS_ENTREGA[insc.entrega_status] + '.' %></p>
+      <p class="texto-longo" style="margin:0"><%= insc.entrega_status === 'correndo' ? (livre ? 'Registre sua primeira corrida para liberar o envio da sua medalha.' : `Complete ${u.km(desafio.meta_km)} km para liberar o envio da sua medalha.`) : u.STATUS_ENTREGA[insc.entrega_status] + '.' %></p>
       <% if (insc.rastreio) { %><p style="margin-top:14px"><b>Código de rastreio:</b> <%= insc.rastreio %> · <a href="https://rastreamento.correios.com.br/app/index.php" target="_blank" rel="noopener">Rastrear nos Correios</a></p><% } %>
     </div>
     <form class="card" method="post" action="/desafio/<%= desafio.slug %>/endereco">

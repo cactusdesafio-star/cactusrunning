@@ -47,9 +47,11 @@ async function atualizarConclusao(inscId) {
   const insc = await one('SELECT i.*, d.meta_km FROM inscricoes i JOIN desafios d ON d.id = i.desafio_id WHERE i.id = ?', [inscId]);
   if (!insc || insc.status !== 'pago') return;
   const { km } = await progresso(inscId);
-  if (km >= insc.meta_km && insc.entrega_status === 'correndo') {
+  // KM Livre: basta ter pelo menos uma corrida registrada.
+  const meta = Number(insc.meta_km) > 0 ? insc.meta_km : 0.01;
+  if (km >= meta && insc.entrega_status === 'correndo') {
     await run("UPDATE inscricoes SET entrega_status = 'concluiu', concluido_em = datetime('now') WHERE id = ?", [inscId]);
-  } else if (km < insc.meta_km && insc.entrega_status === 'concluiu') {
+  } else if (km < meta && insc.entrega_status === 'concluiu') {
     await run("UPDATE inscricoes SET entrega_status = 'correndo', concluido_em = NULL WHERE id = ?", [inscId]);
   }
 }

@@ -24,8 +24,16 @@
   </div>
   <aside style="display:flex;flex-direction:column;gap:18px">
     <section class="card">
+      <% const ehLivre = d.tipo ? d.tipo === 'livre' : (d.id && !(d.meta_km > 0)); %>
+      <fieldset class="campo" style="border:0;padding:0;margin:0 0 14px">
+        <legend style="font-weight:700;font-size:15px;margin-bottom:8px">Tipo de desafio</legend>
+        <div class="opcoes-tipo">
+          <label class="opcao-tipo"><input type="radio" name="tipo" value="meta" <%= ehLivre ? '' : 'checked' %>> <span><b>Meta de km</b><small>O atleta precisa completar a distância definida</small></span></label>
+          <label class="opcao-tipo"><input type="radio" name="tipo" value="livre" <%= ehLivre ? 'checked' : '' %>> <span><b>KM Livre</b><small>O atleta corre a distância que quiser; com a primeira corrida registrada ele já conclui</small></span></label>
+        </div>
+      </fieldset>
       <div class="grade2">
-        <div class="campo"><label for="meta_km">Meta (km)</label><input id="meta_km" name="meta_km" inputmode="decimal" required value="<%= d.meta_km != null ? String(d.meta_km).replace('.', ',') : '' %>"></div>
+        <div class="campo" id="campo-meta" <%- ehLivre ? 'hidden' : '' %>><label for="meta_km">Meta (km)</label><input id="meta_km" name="meta_km" inputmode="decimal" <%= ehLivre ? '' : 'required' %> value="<%= d.meta_km > 0 ? String(d.meta_km).replace('.', ',') : '' %>"></div>
         <div class="campo"><label for="valor">Valor da inscrição (R$)</label><input id="valor" name="valor" inputmode="decimal" required value="<%= d.valor_txt || (d.valor_centavos ? (d.valor_centavos/100).toFixed(2).replace('.', ',') : '44,99') %>" placeholder="44,99"></div>
       </div>
       <div class="campo"><label for="vagas">Limite de vagas <span style="font-weight:400">(opcional)</span></label><input id="vagas" name="vagas" type="number" min="1" value="<%= d.vagas || '' %>"></div>
@@ -44,4 +52,11 @@
     <button class="btn lima cheio">Salvar desafio</button>
   </aside>
 </form>
+<script>
+document.querySelectorAll('input[name=tipo]').forEach((r) => r.addEventListener('change', () => {
+  const livre = document.querySelector('input[name=tipo]:checked').value === 'livre';
+  document.getElementById('campo-meta').hidden = livre;
+  document.getElementById('meta_km').required = !livre;
+}));
+</script>
 <%- include('rodape') %>

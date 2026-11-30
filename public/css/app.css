@@ -222,3 +222,12 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(182,229,31,.55);b
 .envio-cidade{margin:14px 0 18px;scroll-margin-top:90px}
 .envio-cidade-topo{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .envio-cidade h3{font-size:19px}
+
+/* tipo de desafio (meta x KM Livre) */
+.opcoes-tipo{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.opcao-tipo{display:flex;gap:10px;align-items:flex-start;border:1.5px solid var(--linha);border-radius:14px;padding:12px;cursor:pointer;background:var(--branco)}
+.opcao-tipo:has(input:checked){border-color:var(--verde-2,#2E7D32);background:#F4FBE3}
+.opcao-tipo input{margin-top:4px;accent-color:#2E7D32;width:auto;min-height:0}
+.opcao-tipo b{display:block}
+.opcao-tipo small{display:block;color:var(--apagado);font-size:13px;margin-top:2px}
+.grade2:has(> [hidden]){grid-template-columns:1fr}
