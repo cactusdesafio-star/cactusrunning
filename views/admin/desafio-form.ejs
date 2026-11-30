@@ -25,6 +25,15 @@
   <aside style="display:flex;flex-direction:column;gap:18px">
     <section class="card">
       <% const ehLivre = d.tipo ? d.tipo === 'livre' : (d.id && !(d.meta_km > 0)); %>
+      <% const modSel = d.modalidade || 'corrida'; %>
+      <fieldset class="campo" style="border:0;padding:0;margin:0 0 14px">
+        <legend style="font-weight:700;font-size:15px;margin-bottom:8px">Modalidade</legend>
+        <div class="opcoes-tipo tres">
+          <label class="opcao-tipo"><input type="radio" name="modalidade" value="corrida" <%= modSel === 'corrida' ? 'checked' : '' %>> <span><b>Corrida</b><small>Corrida e caminhada</small></span></label>
+          <label class="opcao-tipo"><input type="radio" name="modalidade" value="ciclismo" <%= modSel === 'ciclismo' ? 'checked' : '' %>> <span><b>Ciclismo</b><small>Pedal na rua, trilha ou rolo</small></span></label>
+          <label class="opcao-tipo"><input type="radio" name="modalidade" value="ambos" <%= modSel === 'ambos' ? 'checked' : '' %>> <span><b>Ambos</b><small>Corrida e ciclismo somam no mesmo total</small></span></label>
+        </div>
+      </fieldset>
       <fieldset class="campo" style="border:0;padding:0;margin:0 0 14px">
         <legend style="font-weight:700;font-size:15px;margin-bottom:8px">Tipo de desafio</legend>
         <div class="opcoes-tipo">

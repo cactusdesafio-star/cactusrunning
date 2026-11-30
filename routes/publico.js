@@ -286,12 +286,16 @@ router.post('/desafio/:slug/km', precisaLogin, async (req, res, next) => {
     const kmv = Math.round(Number(String(req.body.km || '').replace(',', '.')) * 100) / 100;
     const per = u.periodoDe(insc, d) || { inicio: d.data_inicio, fim: d.data_fim };
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || data < per.inicio || data > per.fim || data > u.hojeISO()) { req.flash('erro', `A data precisa estar dentro do seu período (${u.dataBR(per.inicio)} a ${u.dataBR(per.fim)}) e não pode ser no futuro.`); return res.redirect(volta); }
-    if (!(kmv >= 0.5 && kmv <= 100)) { req.flash('erro', 'Informe uma distância entre 0,5 e 100 km.'); return res.redirect(volta); }
+    const modD = u.modalidade(d);
+    const mod = modD === 'ambos' ? (['corrida', 'ciclismo'].includes(req.body.modalidade) ? req.body.modalidade : null) : modD;
+    if (!mod) { req.flash('erro', 'Escolha se foi corrida ou ciclismo.'); return res.redirect(volta); }
+    const maxKm = mod === 'ciclismo' ? 400 : 100;
+    if (!(kmv >= 0.5 && kmv <= maxKm)) { req.flash('erro', `Informe uma distância entre 0,5 e ${maxKm} km.`); return res.redirect(volta); }
     let comp;
     try { comp = await salvarImagem(req.body.comprovante, true); } catch (_) { comp = null; }
     if (!comp) { req.flash('erro', 'Anexe o print do aplicativo ou do relógio como comprovante.'); return res.redirect(volta); }
     // Validação automática: o km entra no total na hora. A organização pode conferir e corrigir depois.
-    await run('INSERT INTO atividades (inscricao_id, data, km, origem, comprovante_id, status) VALUES (?, ?, ?, \'manual\', ?, \'aprovado\')', [insc.id, data, kmv, comp]);
+    await run('INSERT INTO atividades (inscricao_id, data, km, origem, modalidade, comprovante_id, status) VALUES (?, ?, ?, \'manual\', ?, ?, \'aprovado\')', [insc.id, data, kmv, mod, comp]);
     await regras.atualizarConclusao(insc.id);
     req.flash('ok', `${u.km(kmv)} km registrados e somados ao seu total!`);
     res.redirect(volta);

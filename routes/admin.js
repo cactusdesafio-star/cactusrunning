@@ -110,6 +110,7 @@ router.post(['/desafios/novo', '/desafios/:id/editar'], async (req, res, next) =
     ...(atual || {}), titulo: String(b.titulo || '').trim(), chamada: String(b.chamada || '').trim(), descricao: String(b.descricao || '').trim(),
     regulamento: String(b.regulamento || '').trim(), medalha_texto: String(b.medalha_texto || '').trim(),
     tipo: b.tipo === 'livre' ? 'livre' : 'meta',
+    modalidade: ['corrida', 'ciclismo', 'ambos'].includes(b.modalidade) ? b.modalidade : 'corrida',
     meta_km: b.tipo === 'livre' ? 0 : Number(String(b.meta_km || '').replace(',', '.')), valor_centavos: u.parseReais(b.valor),
     insc_inicio: b.insc_inicio, insc_fim: b.insc_fim, duracao_dias: Math.round(Number(b.duracao_dias)),
     vagas: b.vagas ? Number(b.vagas) : null, publicado: b.publicado ? 1 : 0, slug: u.slugify(b.slug || b.titulo),
@@ -130,7 +131,7 @@ router.post(['/desafios/novo', '/desafios/:id/editar'], async (req, res, next) =
     if (dup) return volta('Já existe um desafio com esse endereço. Mude o nome ou o endereço.');
     if (b.capa) d.capa_id = (await salvarImagem(b.capa)) || d.capa_id;
     if (b.medalha) d.medalha_id = (await salvarImagem(b.medalha)) || d.medalha_id;
-    const campos = ['slug', 'titulo', 'chamada', 'descricao', 'regulamento', 'medalha_texto', 'meta_km', 'valor_centavos', 'insc_inicio', 'insc_fim', 'data_inicio', 'data_fim', 'duracao_dias', 'vagas', 'capa_id', 'medalha_id', 'publicado'];
+    const campos = ['slug', 'titulo', 'chamada', 'descricao', 'regulamento', 'medalha_texto', 'meta_km', 'valor_centavos', 'insc_inicio', 'insc_fim', 'data_inicio', 'data_fim', 'duracao_dias', 'modalidade', 'vagas', 'capa_id', 'medalha_id', 'publicado'];
     const vals = campos.map((c) => (d[c] === undefined ? null : d[c]));
     if (id) {
       await run(`UPDATE desafios SET ${campos.map((c) => c + ' = ?').join(', ')} WHERE id = ?`, [...vals, id]);
@@ -179,7 +180,7 @@ router.get('/inscritos.csv', async (req, res, next) => {
 });
 router.get('/inscritos/:id', async (req, res, next) => {
   try {
-    const i = await one(`SELECT i.*, at.nome, at.cpf, at.email, at.whatsapp, d.titulo, d.slug, d.meta_km, COALESCE(i.periodo_inicio, d.data_inicio) AS data_inicio, COALESCE(i.periodo_fim, d.data_fim) AS data_fim FROM inscricoes i JOIN atletas at ON at.id = i.atleta_id JOIN desafios d ON d.id = i.desafio_id WHERE i.id = ?`, [Number(req.params.id)]);
+    const i = await one(`SELECT i.*, at.nome, at.cpf, at.email, at.whatsapp, d.titulo, d.slug, d.meta_km, d.modalidade, COALESCE(i.periodo_inicio, d.data_inicio) AS data_inicio, COALESCE(i.periodo_fim, d.data_fim) AS data_fim FROM inscricoes i JOIN atletas at ON at.id = i.atleta_id JOIN desafios d ON d.id = i.desafio_id WHERE i.id = ?`, [Number(req.params.id)]);
     if (!i) return res.redirect('/admin/inscritos');
     const atividades = await q('SELECT * FROM atividades WHERE inscricao_id = ? ORDER BY data DESC, id DESC', [i.id]);
     render(res, 'inscrito', { titulo: i.nome, i, atividades, prog: await regras.progresso(i.id), novaSenha: req.session.novaSenha || null });
@@ -272,7 +273,10 @@ router.post('/inscritos/:id/km', async (req, res, next) => {
     const id = Number(req.params.id);
     const kmv = Math.round(Number(String(req.body.km || '').replace(',', '.')) * 100) / 100;
     if (kmv > 0 && /^\d{4}-\d{2}-\d{2}$/.test(req.body.data || '')) {
-      await run("INSERT INTO atividades (inscricao_id, data, km, origem, status) VALUES (?, ?, ?, 'painel', 'aprovado')", [id, req.body.data, kmv]);
+      const dm = await one('SELECT d.modalidade FROM inscricoes i JOIN desafios d ON d.id = i.desafio_id WHERE i.id = ?', [id]);
+      const modD = u.modalidade(dm);
+      const mod = modD === 'ambos' ? (req.body.modalidade === 'ciclismo' ? 'ciclismo' : 'corrida') : modD;
+      await run("INSERT INTO atividades (inscricao_id, data, km, origem, modalidade, status) VALUES (?, ?, ?, 'painel', ?, 'aprovado')", [id, req.body.data, kmv, mod]);
       await regras.atualizarConclusao(id);
       req.flash('ok', 'Km lançados.');
     } else req.flash('erro', 'Informe data e km válidos.');

@@ -2,9 +2,10 @@
 <%
   const inscrito = insc && insc.status === 'pago';
   const livre = u.livre(desafio);
+  const mod = u.modalidade(desafio), t1 = u.termo(desafio), tN = u.termo(desafio, true);
   const pct = inscrito ? u.pctMeta(prog.km, desafio.meta_km) : 0;
   const falta = inscrito && !livre ? Math.max(0, desafio.meta_km - prog.km) : 0;
-  const msgMeta = livre ? (prog && prog.km > 0 ? 'Desafio concluído! Continue somando km.' : 'Registre sua primeira corrida para concluir') : (falta > 0 ? `Faltam ${u.km(falta)} km` : 'Meta concluída!');
+  const msgMeta = livre ? (prog && prog.km > 0 ? 'Desafio concluído! Continue somando km.' : `Registre sua primeira ${t1} para concluir`) : (falta > 0 ? `Faltam ${u.km(falta)} km` : 'Meta concluída!');
   const per = inscrito ? u.periodoDe(insc, desafio) : null;
   const diasRest = per ? u.diasEntre(hoje, per.fim) : -1;
   const abas = [['visao','Visão geral'],['regulamento','Regulamento'],['medalha','Medalha'],['ranking','Ranking'],['avisos','Avisos']];
@@ -19,6 +20,7 @@
       <h1 style="margin-top:14px"><%= desafio.titulo %></h1>
       <% if (desafio.chamada) { %><p class="chamada"><%= desafio.chamada %></p><% } %>
       <% if (aba === 'visao') { %><div class="numeros">
+        <span><b><%= mod === 'ambos' ? 'Corrida + bike' : u.MODALIDADES[mod] %></b>modalidade</span>
         <span><b><%= u.textoMeta(desafio) %></b><%= livre ? 'qualquer distância' : 'meta' %></span>
         <span><b><%= desafio.duracao_dias %> dias</b><%= per ? `seu período: ${u.dataBR(per.inicio).slice(0,5)} a ${u.dataBR(per.fim).slice(0,5)}` : 'a partir da inscrição' %></span>
         <span><b><%= inscritos %></b>atletas</span>
@@ -51,7 +53,7 @@
         <div class="trilha" style="margin:0">
           <div class="feito">1. Inscrição</div><div class="feito">2. Corra</div><div class="feito">3. Registre os km</div><div class="feito">4. Medalha em casa</div>
         </div>
-        <p class="texto-longo" style="margin:16px 0 0">Você tem <b><%= desafio.duracao_dias %> dias</b>, contados a partir do dia da sua inscrição, para correr quando e onde quiser. Cada corrida registrada soma no seu total. <%- livre ? 'É <b>KM Livre</b>: vale qualquer distância. Com a sua primeira corrida registrada, a medalha já é separada e enviada para o endereço da inscrição.' : `Ao chegar em <b>${u.km(desafio.meta_km)} km</b>, sua medalha é separada e enviada para o endereço da inscrição.` %></p>
+        <p class="texto-longo" style="margin:16px 0 0">Você tem <b><%= desafio.duracao_dias %> dias</b>, contados a partir do dia da sua inscrição, para <%= mod === 'ciclismo' ? 'pedalar' : mod === 'ambos' ? 'correr ou pedalar' : 'correr' %> quando e onde quiser. Cada <%= t1 %> registrada soma no seu total. <%- livre ? `É <b>KM Livre</b>: vale qualquer distância. Com a sua primeira ${t1} registrada, a medalha já é separada e enviada para o endereço da inscrição.` : `Ao chegar em <b>${u.km(desafio.meta_km)} km</b>, sua medalha é separada e enviada para o endereço da inscrição.` %></p>
       </div>
     </div>
     <aside style="display:flex;flex-direction:column;gap:16px">
@@ -66,6 +68,7 @@
       <% } %>
       <div class="card">
         <table class="resumo">
+          <tr><td>Modalidade</td><td><%= u.MODALIDADES[mod] %></td></tr>
           <tr><td>Meta</td><td><%= livre ? 'KM Livre (qualquer distância)' : u.km(desafio.meta_km) + ' km' %></td></tr>
           <tr><td>Duração</td><td><%= desafio.duracao_dias %> dias a partir da inscrição</td></tr>
           <% if (per) { %><tr><td>Seu período</td><td><%= u.dataBR(per.inicio) %> a <%= u.dataBR(per.fim) %></td></tr><% } %>
@@ -121,17 +124,17 @@
       <div class="card progresso">
         <div class="km"><%= u.km(prog.km) %> <small><%= livre ? 'km corridos' : `/ ${u.km(desafio.meta_km)} km` %></small></div>
         <div class="barra"><i style="width:<%= pct.toFixed(1) %>%"></i></div>
-        <div class="linha-info"><span><%= prog.corridas %> corrida(s) validada(s)</span><span><%= msgMeta %></span></div>
+        <div class="linha-info"><span><%= prog.corridas %> <%= tN %> validada(s)</span><span><%= msgMeta %></span></div>
         <% if (pendentes.length) { %><p class="dica" style="margin-top:10px"><%= pendentes.length %> registro(s) aguardando validação da Cactus (<%= u.km(pendentes.reduce((s,a)=>s+a.km,0)) %> km).</p><% } %>
       </div>
       <div class="card">
         <h2 style="font-size:22px;margin-bottom:12px">Histórico</h2>
-        <% if (!atividades.length) { %><div class="vazio">Nenhuma corrida registrada ainda.</div><% } else { %>
+        <% if (!atividades.length) { %><div class="vazio">Nenhuma <%= t1 %> registrada ainda.</div><% } else { %>
         <div class="rolagem"><table class="tabela">
           <tr><th>Data</th><th>Km</th><th>Origem</th><th>Status</th><th></th></tr>
           <% atividades.forEach(a => { const fora = per && (a.data < per.inicio || a.data > per.fim); %>
           <tr>
-            <td><%= u.dataBR(a.data) %></td><td><b><%= u.km(a.km) %></b></td>
+            <td><%= u.dataBR(a.data) %></td><td><b><%= u.km(a.km) %></b><% if (mod === 'ambos') { %><div class="dica"><%= u.nomeAtiv(a.modalidade) %></div><% } %></td>
             <td><%= a.origem === 'strava' ? 'Strava' : a.origem === 'painel' ? 'Organização' : 'Manual + print' %></td>
             <td><span class="st <%= a.status %>"><%= {aprovado:'Validado',pendente:'Em análise',recusado:'Recusado'}[a.status] %></span><% if (a.motivo) { %><div class="dica"><%= a.motivo %></div><% } %><% if (fora) { %><div class="dica">Fora do período</div><% } %></td>
             <td><% if (a.origem === 'manual') { %><form method="post" action="/desafio/<%= desafio.slug %>/km/<%= a.id %>/excluir" data-confirmar="Remover este registro?"><button class="btn claro pq">Remover</button></form><% } %></td>
@@ -142,10 +145,14 @@
     </div>
     <aside style="display:flex;flex-direction:column;gap:16px">
       <% if (per && hoje > per.fim) { %>
-        <div class="card"><h3 style="font-size:20px">Seu período terminou</h3><p class="dica">O prazo para registrar corridas terminou em <%= u.dataBR(per.fim) %>.</p></div>
+        <div class="card"><h3 style="font-size:20px">Seu período terminou</h3><p class="dica">O prazo para registrar <%= tN %> terminou em <%= u.dataBR(per.fim) %>.</p></div>
       <% } else { %>
       <form class="card" method="post" action="/desafio/<%= desafio.slug %>/km">
-        <h3 style="font-size:20px;margin-bottom:12px">Registrar corrida</h3>
+        <h3 style="font-size:20px;margin-bottom:12px">Registrar <%= t1 %></h3>
+        <% if (mod === 'ambos') { %>
+        <fieldset class="campo" style="border:0;padding:0;margin:0 0 12px"><legend style="font-weight:700;font-size:15px;margin-bottom:8px">O que você fez?</legend>
+          <div class="opcoes-tipo"><label class="opcao-tipo"><input type="radio" name="modalidade" value="corrida" required checked> <span><b>Corrida</b></span></label><label class="opcao-tipo"><input type="radio" name="modalidade" value="ciclismo" required> <span><b>Ciclismo</b></span></label></div>
+        </fieldset><% } %>
         <div class="grade2">
           <div class="campo"><label for="data">Data</label><input id="data" type="date" name="data" required min="<%= per.inicio %>" max="<%= hoje < per.fim ? hoje : per.fim %>" value="<%= hoje <= per.fim ? hoje : per.fim %>"></div>
           <div class="campo"><label for="km">Distância (km)</label><input id="km" name="km" inputmode="decimal" required placeholder="5,2"></div>
@@ -163,10 +170,10 @@
       <div class="card">
         <h3 style="font-size:20px;margin-bottom:8px">Pelo Strava</h3>
         <% if (stravaConectado) { %>
-          <p class="dica" style="margin:0 0 12px">Traga as corridas do período direto do Strava. Elas entram já validadas.</p>
+          <p class="dica" style="margin:0 0 12px">Traga as <%= tN %> do período direto do Strava. Elas entram já validadas.</p>
           <form method="post" action="/desafio/<%= desafio.slug %>/strava/sincronizar"><button class="btn cheio" style="background:#FC4C02">Sincronizar com Strava</button></form>
         <% } else { %>
-          <p class="dica" style="margin:0 0 12px">Conecte uma vez e suas corridas entram sozinhas, sem print.</p>
+          <p class="dica" style="margin:0 0 12px">Conecte uma vez e suas <%= tN %> entram sozinhas, sem print.</p>
           <a class="btn cheio" style="background:#FC4C02" href="/strava/conectar?voltar=/desafio/<%= desafio.slug %>?aba=meus-km">Conectar com Strava</a>
         <% } %>
       </div>
@@ -183,7 +190,7 @@
       <div class="trilha">
         <div class="<%= at >= 0 ? 'feito' : '' %>">Concluiu</div><div class="<%= at >= 1 ? 'feito' : '' %>">Separando</div><div class="<%= at >= 2 ? 'feito' : '' %>">Enviada</div><div class="<%= at >= 3 ? 'feito' : '' %>">Entregue</div>
       </div>
-      <p class="texto-longo" style="margin:0"><%= insc.entrega_status === 'correndo' ? (livre ? 'Registre sua primeira corrida para liberar o envio da sua medalha.' : `Complete ${u.km(desafio.meta_km)} km para liberar o envio da sua medalha.`) : u.STATUS_ENTREGA[insc.entrega_status] + '.' %></p>
+      <p class="texto-longo" style="margin:0"><%= insc.entrega_status === 'correndo' ? (livre ? `Registre sua primeira ${t1} para liberar o envio da sua medalha.` : `Complete ${u.km(desafio.meta_km)} km para liberar o envio da sua medalha.`) : u.STATUS_ENTREGA[insc.entrega_status] + '.' %></p>
       <% if (insc.rastreio) { %><p style="margin-top:14px"><b>Código de rastreio:</b> <%= insc.rastreio %> · <a href="https://rastreamento.correios.com.br/app/index.php" target="_blank" rel="noopener">Rastrear nos Correios</a></p><% } %>
     </div>
     <form class="card" method="post" action="/desafio/<%= desafio.slug %>/endereco">

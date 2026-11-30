@@ -7,7 +7,16 @@ const ID = () => process.env.STRAVA_CLIENT_ID;
 const SECRET = () => process.env.STRAVA_CLIENT_SECRET;
 const BASE_URL = () => (process.env.BASE_URL || 'http://localhost:3000').replace(/\/$/, '');
 const disponivel = () => Boolean(ID() && SECRET());
-const TIPOS = new Set(['Run', 'TrailRun', 'VirtualRun', 'Walk']);
+const TIPOS = {
+  corrida: new Set(['Run', 'TrailRun', 'VirtualRun', 'Walk']),
+  ciclismo: new Set(['Ride', 'VirtualRide', 'EBikeRide', 'GravelRide', 'MountainBikeRide', 'EMountainBikeRide', 'Velomobile', 'Handcycle']),
+};
+function modalidadeDe(tipo, desafio) {
+  const m = (desafio && desafio.modalidade) || 'corrida';
+  if ((m === 'corrida' || m === 'ambos') && TIPOS.corrida.has(tipo)) return 'corrida';
+  if ((m === 'ciclismo' || m === 'ambos') && TIPOS.ciclismo.has(tipo)) return 'ciclismo';
+  return null;
+}
 
 function urlConectar(state) {
   const p = new URLSearchParams({ client_id: ID(), redirect_uri: `${BASE_URL()}/strava/retorno`, response_type: 'code', approval_prompt: 'auto', scope: 'activity:read', state });
@@ -52,11 +61,12 @@ async function sincronizar(atletaId, insc, desafio) {
     if (!r.ok) throw new Error('Falha ao ler atividades do Strava');
     const lista = await r.json();
     for (const a of lista) {
-      if (!TIPOS.has(a.sport_type || a.type) || a.manual) continue;
+      const mod = modalidadeDe(a.sport_type || a.type, desafio);
+      if (!mod || a.manual) continue;
       const kmv = Math.round((a.distance / 1000) * 100) / 100;
       if (kmv < 0.5) continue;
-      const res = await run(`INSERT OR IGNORE INTO atividades (inscricao_id, data, km, origem, strava_id, status) VALUES (?, ?, ?, 'strava', ?, 'aprovado')`,
-        [insc.id, String(a.start_date_local).slice(0, 10), kmv, String(a.id)]);
+      const res = await run(`INSERT OR IGNORE INTO atividades (inscricao_id, data, km, origem, modalidade, strava_id, status) VALUES (?, ?, ?, 'strava', ?, ?, 'aprovado')`,
+        [insc.id, String(a.start_date_local).slice(0, 10), kmv, mod, String(a.id)]);
       novas += res.changes;
     }
     if (lista.length < 100) break;

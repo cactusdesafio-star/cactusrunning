@@ -8,16 +8,16 @@
       <h2 style="font-size:20px;margin-bottom:6px"><%= i.titulo %></h2>
       <div class="km"><%= u.km(prog.km) %> <small><%= u.livre(i) ? 'km · KM Livre' : `/ ${u.km(i.meta_km)} km` %></small></div>
       <div class="barra"><i style="width:<%= u.pctMeta(prog.km, i.meta_km).toFixed(1) %>%"></i></div>
-      <div class="linha-info"><span><%= prog.corridas %> corrida(s) validada(s)</span><span class="st <%= i.entrega_status %>"><%= u.STATUS_ENTREGA[i.entrega_status] %></span></div>
+      <div class="linha-info"><span><%= prog.corridas %> <%= u.termo(i, true) %> validada(s)</span><span class="st <%= i.entrega_status %>"><%= u.STATUS_ENTREGA[i.entrega_status] %></span></div>
     </div>
     <div class="card">
-      <h2 style="font-size:20px;margin-bottom:10px">Corridas registradas</h2>
-      <% if (!atividades.length) { %><div class="vazio">Nenhuma corrida ainda.</div><% } else { %>
+      <h2 style="font-size:20px;margin-bottom:10px">Atividades registradas</h2>
+      <% if (!atividades.length) { %><div class="vazio">Nenhuma atividade ainda.</div><% } else { %>
       <div class="rolagem"><table class="tabela">
         <tr><th>Data</th><th>Km</th><th>Origem</th><th>Status</th><th>Comprovante</th><th></th></tr>
         <% atividades.forEach(a => { %>
         <tr>
-          <td><%= u.dataBR(a.data) %><% if (a.data < i.data_inicio || a.data > i.data_fim) { %><div class="dica">fora do período</div><% } %></td><td><b><%= u.km(a.km) %></b></td>
+          <td><%= u.dataBR(a.data) %><% if (a.data < i.data_inicio || a.data > i.data_fim) { %><div class="dica">fora do período</div><% } %></td><td><b><%= u.km(a.km) %></b><% if (u.modalidade(i) === 'ambos') { %><div class="dica"><%= u.nomeAtiv(a.modalidade) %></div><% } %></td>
           <td><%= {strava:'Strava',manual:'Manual',painel:'Painel'}[a.origem] %></td>
           <td><span class="st <%= a.status %>"><%= a.status %></span></td>
           <td><% if (a.comprovante_id) { %><a href="/midia/<%= a.comprovante_id %>" target="_blank" rel="noopener">Ver print</a><% } %></td>
@@ -35,6 +35,7 @@
       <form method="post" action="/admin/inscritos/<%= i.id %>/km" class="filtros" style="margin:16px 0 0">
         <div><label for="kdata">Lançar km manualmente</label><input id="kdata" type="date" name="data" required></div>
         <div><label for="kkm">Km</label><input id="kkm" name="km" inputmode="decimal" required></div>
+        <% if (u.modalidade(i) === 'ambos') { %><div><label for="kmod">Modalidade</label><select id="kmod" name="modalidade"><option value="corrida">Corrida</option><option value="ciclismo">Ciclismo</option></select></div><% } %>
         <button class="btn claro">Lançar</button>
       </form><% } %>
     </div>

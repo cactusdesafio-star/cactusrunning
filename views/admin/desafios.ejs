@@ -7,7 +7,7 @@
   <% desafios.forEach(d => { %>
   <tr>
     <td><b><%= d.titulo %></b><div class="dica">/desafio/<%= d.slug %></div></td>
-    <td><%= u.textoMeta(d) %></td>
+    <td><%= u.textoMeta(d) %><div class="dica"><%= u.MODALIDADES[u.modalidade(d)] %></div></td>
     <td><%= d.duracao_dias %> dias<div class="dica">inscrições <%= u.dataBR(d.insc_inicio) %> – <%= u.dataBR(d.insc_fim) %></div></td>
     <td><%= u.dataBR(d.insc_inicio) %> – <%= u.dataBR(d.insc_fim) %></td>
     <td><%= u.brl(d.valor_centavos) %></td>

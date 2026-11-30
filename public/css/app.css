@@ -231,3 +231,5 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(182,229,31,.55);b
 .opcao-tipo b{display:block}
 .opcao-tipo small{display:block;color:var(--apagado);font-size:13px;margin-top:2px}
 .grade2:has(> [hidden]){grid-template-columns:1fr}
+
+.opcoes-tipo.tres{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}

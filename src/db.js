@@ -18,7 +18,7 @@ const SCHEMA = [
      chamada TEXT, descricao TEXT, regulamento TEXT, medalha_texto TEXT,
      meta_km REAL NOT NULL, valor_centavos INTEGER NOT NULL,
      insc_inicio TEXT NOT NULL, insc_fim TEXT NOT NULL,
-     data_inicio TEXT NOT NULL, data_fim TEXT NOT NULL, duracao_dias INTEGER,
+     data_inicio TEXT NOT NULL, data_fim TEXT NOT NULL, duracao_dias INTEGER, modalidade TEXT NOT NULL DEFAULT 'corrida',
      vagas INTEGER, capa_id INTEGER, medalha_id INTEGER,
      publicado INTEGER NOT NULL DEFAULT 0, criado_em TEXT DEFAULT (datetime('now')))`,
   `CREATE TABLE IF NOT EXISTS atletas (
@@ -36,7 +36,7 @@ const SCHEMA = [
      UNIQUE (desafio_id, atleta_id))`,
   `CREATE TABLE IF NOT EXISTS atividades (
      id INTEGER PRIMARY KEY AUTOINCREMENT, inscricao_id INTEGER NOT NULL, data TEXT NOT NULL,
-     km REAL NOT NULL, origem TEXT NOT NULL DEFAULT 'manual', strava_id TEXT, comprovante_id INTEGER,
+     km REAL NOT NULL, origem TEXT NOT NULL DEFAULT 'manual', modalidade TEXT NOT NULL DEFAULT 'corrida', strava_id TEXT, comprovante_id INTEGER,
      status TEXT NOT NULL DEFAULT 'pendente', motivo TEXT, criado_em TEXT DEFAULT (datetime('now')),
      UNIQUE (inscricao_id, strava_id))`,
   `CREATE TABLE IF NOT EXISTS avisos (
@@ -67,6 +67,11 @@ async function migrar() {
   await db.execute(`UPDATE inscricoes SET periodo_inicio = date(pago_em, '-3 hours') WHERE status = 'pago' AND periodo_inicio IS NULL AND pago_em IS NOT NULL`);
   await db.execute(`UPDATE inscricoes SET periodo_fim = date(periodo_inicio, '+' || ((SELECT duracao_dias FROM desafios d WHERE d.id = inscricoes.desafio_id) - 1) || ' days')
     WHERE periodo_inicio IS NOT NULL AND periodo_fim IS NULL`);
+  // Modalidade (corrida, ciclismo ou ambos) no desafio e em cada atividade
+  const colsD2 = (await db.execute('PRAGMA table_info(desafios)')).rows.map((r) => r.name);
+  if (!colsD2.includes('modalidade')) await db.execute("ALTER TABLE desafios ADD COLUMN modalidade TEXT NOT NULL DEFAULT 'corrida'");
+  const colsA = (await db.execute('PRAGMA table_info(atividades)')).rows.map((r) => r.name);
+  if (!colsA.includes('modalidade')) await db.execute("ALTER TABLE atividades ADD COLUMN modalidade TEXT NOT NULL DEFAULT 'corrida'");
   // km agora é validado automaticamente
   await db.execute("UPDATE atividades SET status = 'aprovado' WHERE status = 'pendente'");
   if (!cols.includes('papel')) await db.execute("ALTER TABLE admins ADD COLUMN papel TEXT NOT NULL DEFAULT 'admin'");
