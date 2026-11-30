@@ -241,3 +241,5 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(182,229,31,.55);b
 .hero-foto h1,.hero-foto p{text-shadow:0 2px 18px rgba(0,0,0,.5)}
 .hero-foto .passos>div{background:rgba(11,26,12,.72);backdrop-filter:blur(6px)}
 @media (max-width:900px){.hero-foto{background-position:center top;background-size:100% auto;padding:min(78vw,340px) 0 56px}.hero-foto::after{background:linear-gradient(0deg,#0b1a0c calc(100% - min(98vw,420px)),rgba(11,26,12,.5) calc(100% - min(80vw,350px)),rgba(11,26,12,0) calc(100% - min(62vw,270px)))}}
+
+.aviso-frete{font-size:14px!important;color:rgba(243,246,236,.72)!important;margin:14px 0 0!important}

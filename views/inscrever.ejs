@@ -27,7 +27,7 @@
       <% } %>
       <section class="card">
         <h2 style="font-size:22px;margin-bottom:4px">2. Endereço para a medalha</h2>
-        <p class="dica" style="margin:0 0 16px">É para cá que a Cactus envia sua medalha quando você completar o desafio.</p>
+        <p class="dica" style="margin:0 0 16px">É para cá que a Cactus envia sua medalha quando você completar o desafio. <b>O frete é a combinar e não está incluso no valor da inscrição</b> — a Cactus entra em contato pelo seu WhatsApp para combinar o envio.</p>
         <%- include('partials/endereco', { e_: dados }) %>
       </section>
     </div>
@@ -40,6 +40,7 @@
       <table class="resumo" style="margin-top:16px">
         <tr class="total"><td>Inscrição</td><td><%= u.brl(valores.pix.total) %></td></tr>
       </table>
+      <p class="dica" style="margin:8px 0 0">Frete da medalha: a combinar, não incluso.</p>
       <button class="btn lima cheio" style="margin-top:18px" data-total-botao>Pagar <%= u.brl(dados.metodo === 'cartao' ? valores.cartao.total : valores.pix.total) %></button>
       <p class="dica" style="text-align:center">Pagamento seguro pelo Mercado Pago.</p>
     </aside>

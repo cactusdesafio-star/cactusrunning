@@ -75,7 +75,8 @@
           <tr><td>Inscrições</td><td>até <%= u.dataBR(desafio.insc_fim) %></td></tr>
           <% if (desafio.vagas) { %><tr><td>Vagas</td><td><%= Math.max(0, desafio.vagas - inscritos) %> restantes</td></tr><% } %>
           <tr><td>Inscrição</td><td><%= u.brl(desafio.valor_centavos) %></td></tr>
-          <tr><td>Medalha</td><td>entregue em casa</td></tr>
+          <tr><td>Medalha</td><td>enviada para o seu endereço</td></tr>
+          <tr><td>Frete</td><td>a combinar · não incluso na inscrição</td></tr>
         </table>
         <% if (!inscrito && abertas) { %><a class="btn lima cheio" style="margin-top:16px" href="/desafio/<%= desafio.slug %>/inscrever">Quero participar</a><% } %>
       </div>
@@ -191,6 +192,7 @@
         <div class="<%= at >= 0 ? 'feito' : '' %>">Concluiu</div><div class="<%= at >= 1 ? 'feito' : '' %>">Separando</div><div class="<%= at >= 2 ? 'feito' : '' %>">Enviada</div><div class="<%= at >= 3 ? 'feito' : '' %>">Entregue</div>
       </div>
       <p class="texto-longo" style="margin:0"><%= insc.entrega_status === 'correndo' ? (livre ? `Registre sua primeira ${t1} para liberar o envio da sua medalha.` : `Complete ${u.km(desafio.meta_km)} km para liberar o envio da sua medalha.`) : u.STATUS_ENTREGA[insc.entrega_status] + '.' %></p>
+      <p class="dica" style="margin-top:10px">O frete da medalha é a combinar e não está incluso no valor da inscrição. A Cactus Running entra em contato pelo seu WhatsApp para combinar o envio.</p>
       <% if (insc.rastreio) { %><p style="margin-top:14px"><b>Código de rastreio:</b> <%= insc.rastreio %> · <a href="https://rastreamento.correios.com.br/app/index.php" target="_blank" rel="noopener">Rastrear nos Correios</a></p><% } %>
     </div>
     <form class="card" method="post" action="/desafio/<%= desafio.slug %>/endereco">
