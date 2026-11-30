@@ -233,8 +233,11 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(182,229,31,.55);b
 
 .opcoes-tipo.tres{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
 
-.hero-grade{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:48px;align-items:center}
-.hero-arte{margin:0;position:relative}
-.hero-arte::before{content:'';position:absolute;inset:-14px;border-radius:30px;background:radial-gradient(closest-side,rgba(180,230,30,.35),transparent);filter:blur(10px)}
-.hero-arte img{position:relative;display:block;width:100%;height:auto;border-radius:22px;box-shadow:0 24px 60px rgba(0,0,0,.45),0 0 0 1px rgba(243,246,236,.12);transform:rotate(2deg)}
-@media (max-width:900px){.hero-grade{grid-template-columns:1fr;gap:28px}.hero-arte{order:-1;max-width:340px;margin:0 auto}.hero-arte img{transform:none}}
+.hero-foto{background:#0b1a0c url(/static/img/cactus-arte.webp?v=2) right center/auto 100% no-repeat;padding:88px 0 96px}
+.hero-foto::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#0b1a0c 0%,#0b1a0c 44%,rgba(11,26,12,.6) 58%,rgba(11,26,12,0) 72%),linear-gradient(0deg,rgba(11,26,12,.85),rgba(11,26,12,0) 38%);pointer-events:none}
+.hero-foto .wrap{z-index:1}
+.hero-foto h1{max-width:660px}
+.hero-foto p{max-width:560px}
+.hero-foto h1,.hero-foto p{text-shadow:0 2px 18px rgba(0,0,0,.5)}
+.hero-foto .passos>div{background:rgba(11,26,12,.72);backdrop-filter:blur(6px)}
+@media (max-width:900px){.hero-foto{background-position:center top;background-size:100% auto;padding:min(78vw,340px) 0 56px}.hero-foto::after{background:linear-gradient(0deg,#0b1a0c calc(100% - min(98vw,420px)),rgba(11,26,12,.5) calc(100% - min(80vw,350px)),rgba(11,26,12,0) calc(100% - min(62vw,270px)))}}
