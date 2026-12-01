@@ -334,8 +334,9 @@ router.post('/desafio/:slug/arquivos', precisaLogin, async (req, res, next) => {
       if (r.changes) { ok++; kmTot += kmv; existentes.push({ data, km: kmv, strava_id: chave }); }
     }
     await regras.atualizarConclusao(insc.id);
-    if (ok) req.flash('ok', `${ok} atividade${ok > 1 ? 's' : ''} importada${ok > 1 ? 's' : ''}: ${u.km(kmTot)} km somados ao seu total!`);
-    if (problemas.length) req.flash('erro', `Não entraram: ${problemas.slice(0, 6).join('; ')}${problemas.length > 6 ? '…' : ''}`);
+    const naoEntraram = problemas.length ? `Não entraram: ${problemas.slice(0, 6).join('; ')}${problemas.length > 6 ? '…' : ''}` : '';
+    if (ok) req.flash('ok', `${ok} atividade${ok > 1 ? 's' : ''} importada${ok > 1 ? 's' : ''}: ${u.km(kmTot)} km somados ao seu total!${naoEntraram ? ' ' + naoEntraram : ''}`);
+    else req.flash('erro', naoEntraram || 'Nenhuma atividade foi importada.');
     res.redirect(volta);
   } catch (e) { next(e); }
 });

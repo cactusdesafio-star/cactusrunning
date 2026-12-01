@@ -31,6 +31,7 @@ app.use(session({
 
 // Variáveis disponíveis em todas as telas
 app.use(async (req, res, next) => {
+  res.locals.frete = { faixas: {}, ativo: false };
   try {
     res.locals.u = util;
     res.locals.caminho = req.path;
@@ -42,6 +43,7 @@ app.use(async (req, res, next) => {
       whatsapp: process.env.CACTUS_WHATSAPP || '',
       instagram: process.env.CACTUS_INSTAGRAM || 'cactusrunning_br',
     };
+    res.locals.frete = await util.tabelaFrete();
     req.flash = (tipo, msg) => { req.session.flash = { tipo, msg }; };
     next();
   } catch (e) { next(e); }
