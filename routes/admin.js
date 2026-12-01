@@ -30,6 +30,7 @@ async function salvarImagem(dataUrl) {
   if (m[2].length > 3e6) throw new Error('Imagem muito grande');
   return (await run('INSERT INTO midias (mime, dados) VALUES (?, ?)', [m[1], m[2]])).lastId;
 }
+const siteUrl = (req) => (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
 async function listaDesafios() { return q('SELECT id, titulo, slug FROM desafios ORDER BY data_inicio DESC'); }
 
 // ---------- Login ----------
@@ -178,12 +179,94 @@ router.get('/inscritos.csv', async (req, res, next) => {
     res.set('Content-Type', 'text/csv; charset=utf-8').set('Content-Disposition', 'attachment; filename="inscritos.csv"').send(u.csv(linhas));
   } catch (e) { next(e); }
 });
+// ---------- Inscrição manual (feita pela organização) ----------
+router.get('/inscritos/nova', async (req, res, next) => {
+  try {
+    const desafios = await q('SELECT id, titulo, valor_centavos, duracao_dias FROM desafios ORDER BY data_inicio DESC');
+    render(res, 'inscricao-manual', { titulo: 'Inscrição manual', desafios, b: { desafio: req.query.desafio || '', inicio: u.hojeISO(), pago: '1' }, erro: null });
+  } catch (e) { next(e); }
+});
+router.post('/inscritos/nova', async (req, res, next) => {
+  const b = req.body;
+  const desafios = await q('SELECT id, titulo, valor_centavos, duracao_dias FROM desafios ORDER BY data_inicio DESC').catch(() => []);
+  const erro = (msg) => render(res.status(400), 'inscricao-manual', { titulo: 'Inscrição manual', desafios, b, erro: msg });
+  try {
+    const d = await one('SELECT * FROM desafios WHERE id = ?', [Number(b.desafio)]);
+    if (!d) return erro('Escolha o desafio.');
+    const nome = String(b.nome || '').trim(), cpf = u.soDigitos(b.cpf), email = String(b.email || '').trim().toLowerCase(), whats = u.soDigitos(b.whatsapp);
+    if (nome.length < 3) return erro('Informe o nome completo.');
+    if (!u.cpfValido(cpf)) return erro('CPF inválido.');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return erro('E-mail inválido.');
+    if (whats.length < 10) return erro('WhatsApp inválido.');
+    const inicio = /^\d{4}-\d{2}-\d{2}$/.test(b.inicio || '') ? b.inicio : u.hojeISO();
+    const valor = String(b.valor || '').trim() === '' ? d.valor_centavos : u.parseReais(b.valor);
+    if (!(valor >= 0)) return erro('Valor inválido.');
+
+    // Atleta: reaproveita a conta se já existir (por CPF ou e-mail)
+    let atleta = await one('SELECT * FROM atletas WHERE cpf = ? OR email = ?', [cpf, email]);
+    let senha = null;
+    if (atleta) {
+      if (atleta.cpf !== cpf && atleta.email === email) return erro('Este e-mail já é de outro atleta (CPF diferente).');
+      if (b.nova_senha) { senha = crypto.randomBytes(4).toString('hex'); await run('UPDATE atletas SET senha_hash = ? WHERE id = ?', [await bcrypt.hash(senha, 10), atleta.id]); }
+    } else {
+      senha = crypto.randomBytes(4).toString('hex');
+      const r = await run('INSERT INTO atletas (nome, cpf, email, whatsapp, senha_hash) VALUES (?, ?, ?, ?, ?)', [nome, cpf, email, whats, await bcrypt.hash(senha, 10)]);
+      atleta = { id: r.lastId };
+    }
+    const ex = await one('SELECT * FROM inscricoes WHERE desafio_id = ? AND atleta_id = ?', [d.id, atleta.id]);
+    if (ex && ex.status === 'pago') return erro('Este atleta já está inscrito e pago neste desafio.');
+
+    const t = await u.taxas();
+    const v = u.calcular(valor, t.plataforma, 0);
+    const end = [u.soDigitos(b.cep), b.rua || '', b.numero || '', b.complemento || '', b.bairro || '', b.cidade || '', String(b.uf || '').toUpperCase().slice(0, 2), b.referencia || ''];
+    const pago = Boolean(b.pago);
+    const fim = u.somarDias(inicio, (d.duracao_dias || 1) - 1);
+    let inscId;
+    if (ex) {
+      inscId = ex.id;
+      await run(`UPDATE inscricoes SET status = ?, metodo = 'manual', valor_base = ?, taxa_plataforma = ?, taxa_mp = 0, total = ?, cep = ?, rua = ?, numero = ?, complemento = ?, bairro = ?, cidade = ?, uf = ?, referencia = ?,
+        pago_em = ${pago ? "datetime('now')" : 'NULL'}, periodo_inicio = ?, periodo_fim = ? WHERE id = ?`,
+      [pago ? 'pago' : 'pendente', v.valor_base, v.taxa_plataforma, v.total, ...end, pago ? inicio : null, pago ? fim : null, inscId]);
+    } else {
+      const r = await run(`INSERT INTO inscricoes (desafio_id, atleta_id, status, metodo, valor_base, taxa_plataforma, taxa_mp, total, cep, rua, numero, complemento, bairro, cidade, uf, referencia, pago_em, periodo_inicio, periodo_fim)
+        VALUES (?, ?, ?, 'manual', ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${pago ? "datetime('now')" : 'NULL'}, ?, ?)`,
+      [d.id, atleta.id, pago ? 'pago' : 'pendente', v.valor_base, v.taxa_plataforma, v.total, ...end, pago ? inicio : null, pago ? fim : null]);
+      inscId = r.lastId;
+    }
+    if (senha) req.session.novaSenha = senha;
+    req.flash('ok', `Inscrição criada${pago ? ` e marcada como paga — começa em ${u.dataBR(inicio)}` : ''}.${senha ? ' Envie o login ao atleta pelo WhatsApp.' : ' O atleta já tinha conta: ele entra com a senha que já usa.'}`);
+    res.redirect(`/admin/inscritos/${inscId}`);
+  } catch (e) { console.error(e); erro('Não foi possível salvar: ' + e.message); }
+});
+
+// ---------- Ranking (km percorridos) ----------
+router.get('/ranking', async (req, res, next) => {
+  try {
+    const desafios = await listaDesafios();
+    const id = Number(req.query.desafio) || (desafios[0] && desafios[0].id);
+    const d = id ? await one('SELECT * FROM desafios WHERE id = ?', [id]) : null;
+    let rows = d ? await regras.ranking(d.id, 5000) : [];
+    if (rows.length) {
+      const extra = await q(`SELECT i.id, at.whatsapp, i.entrega_status, i.periodo_inicio, i.periodo_fim FROM inscricoes i JOIN atletas at ON at.id = i.atleta_id WHERE i.desafio_id = ? AND i.status = 'pago'`, [d.id]);
+      const m = new Map(extra.map((x) => [x.id, x]));
+      rows = rows.map((r) => ({ ...r, ...m.get(r.inscricao_id) }));
+    }
+    if (req.query.csv) {
+      const linhas = [['Posição', 'Atleta', 'Cidade', 'UF', 'Km', 'Meta', 'Situação', 'Período']];
+      rows.forEach((r) => linhas.push([r.posicao, r.nome, r.cidade, r.uf, u.km(r.km), u.livre(d) ? 'KM Livre' : u.km(d.meta_km), u.STATUS_ENTREGA[r.entrega_status], r.periodo_inicio ? `${u.dataBR(r.periodo_inicio)} a ${u.dataBR(r.periodo_fim)}` : '']));
+      return res.set('Content-Type', 'text/csv; charset=utf-8').set('Content-Disposition', 'attachment; filename="ranking.csv"').send(u.csv(linhas));
+    }
+    const totalKm = rows.reduce((s, r) => s + r.km, 0);
+    render(res, 'ranking', { titulo: 'Ranking', desafios, d, rows, totalKm, f: { desafio: d ? d.id : '' } });
+  } catch (e) { next(e); }
+});
+
 router.get('/inscritos/:id', async (req, res, next) => {
   try {
     const i = await one(`SELECT i.*, at.nome, at.cpf, at.email, at.whatsapp, d.titulo, d.slug, d.meta_km, d.modalidade, COALESCE(i.periodo_inicio, d.data_inicio) AS data_inicio, COALESCE(i.periodo_fim, d.data_fim) AS data_fim FROM inscricoes i JOIN atletas at ON at.id = i.atleta_id JOIN desafios d ON d.id = i.desafio_id WHERE i.id = ?`, [Number(req.params.id)]);
     if (!i) return res.redirect('/admin/inscritos');
     const atividades = await q('SELECT * FROM atividades WHERE inscricao_id = ? ORDER BY data DESC, id DESC', [i.id]);
-    render(res, 'inscrito', { titulo: i.nome, i, atividades, prog: await regras.progresso(i.id), novaSenha: req.session.novaSenha || null });
+    render(res, 'inscrito', { titulo: i.nome, i, atividades, prog: await regras.progresso(i.id), novaSenha: req.session.novaSenha || null, siteUrl: siteUrl(req) });
     delete req.session.novaSenha;
   } catch (e) { next(e); }
 });
@@ -216,6 +299,15 @@ router.post('/inscritos/:id/acao', async (req, res, next) => {
         await run('UPDATE atletas SET senha_hash = ? WHERE id = ?', [await bcrypt.hash(nova, 10), i.atleta_id]);
         req.session.novaSenha = nova;
         req.flash('ok', 'Senha provisória gerada. Envie ao atleta pelo WhatsApp.');
+        break;
+      }
+      case 'periodo': {
+        const d = await one('SELECT duracao_dias FROM desafios WHERE id = ?', [i.desafio_id]);
+        const ini = String(req.body.periodo_inicio || '');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(ini)) { req.flash('erro', 'Informe uma data válida.'); break; }
+        await run('UPDATE inscricoes SET periodo_inicio = ?, periodo_fim = ? WHERE id = ?', [ini, u.somarDias(ini, ((d && d.duracao_dias) || 1) - 1), id]);
+        await regras.atualizarConclusao(id);
+        req.flash('ok', `Período ajustado: começa em ${u.dataBR(ini)}.`);
         break;
       }
       case 'endereco': {

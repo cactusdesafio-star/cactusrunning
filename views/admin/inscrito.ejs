@@ -1,7 +1,8 @@
 <%- include('topo') %>
 <a href="/admin/inscritos?desafio=<%= i.desafio_id %>" style="font-weight:600">← Inscritos</a>
 <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:8px 0 18px"><h1 style="margin:0"><%= i.nome %></h1><span class="st <%= i.status %>"><%= {pago:'Pago',pendente:'Pagamento pendente',cancelado:'Cancelado'}[i.status] %></span></div>
-<% if (novaSenha) { %><div class="flash ok">Senha provisória: <b style="font-size:20px;letter-spacing:.05em"><%= novaSenha %></b> · <a href="<%= u.linkWhats(i.whatsapp, `Olá, ${i.nome.split(' ')[0]}! Sua senha provisória da plataforma da Cactus Running é: ${novaSenha}. Entre com seu e-mail ou CPF e troque em Minha conta.`) %>" target="_blank" rel="noopener">Enviar pelo WhatsApp</a></div><% } %>
+<% if (novaSenha) { const msgLogin = `Olá, ${i.nome.split(' ')[0]}! Sua inscrição no desafio ${i.titulo} da Cactus Running está ${i.status === 'pago' ? 'confirmada' : 'registrada'}.${i.periodo_inicio ? ` Seu desafio começa em ${u.dataBR(i.periodo_inicio)} e vai até ${u.dataBR(i.periodo_fim)}.` : ''}\n\nAcesse ${siteUrl}/entrar\nLogin: ${i.email} (ou seu CPF)\nSenha: ${novaSenha}\n\nLá você registra seus km e acompanha o envio da medalha.`; %>
+<div class="flash ok">Senha provisória: <b style="font-size:20px;letter-spacing:.05em"><%= novaSenha %></b> · <a class="btn pq lima" href="<%= u.linkWhats(i.whatsapp, msgLogin) %>" target="_blank" rel="noopener">Enviar login pelo WhatsApp</a></div><% } %>
 <div class="duas">
   <div style="display:flex;flex-direction:column;gap:18px">
     <div class="card progresso">
@@ -58,8 +59,15 @@
         <% } else if (i.status === 'pago') { %>
           <button name="acao" value="reverter" class="btn pq claro" onclick="return confirm('Desfazer a confirmação? Use só se foi confirmado por engano. Não devolve dinheiro.')">Desfazer confirmação</button>
         <% } %>
-        <button name="acao" value="senha" class="btn pq claro">Gerar senha provisória</button>
+        <button name="acao" value="senha" class="btn pq claro">Gerar senha e enviar login</button>
       </form>
+      <% if (i.status === 'pago') { %>
+      <form method="post" action="/admin/inscritos/<%= i.id %>/acao" style="display:flex;gap:8px;align-items:flex-end;margin-top:14px">
+        <input type="hidden" name="acao" value="periodo">
+        <div class="campo" style="margin:0;flex:1"><label for="periodo_inicio">Começa o desafio em</label><input type="date" id="periodo_inicio" name="periodo_inicio" value="<%= i.periodo_inicio || '' %>"></div>
+        <button class="btn pq claro">Salvar data</button>
+      </form>
+      <% } %>
     </div>
     <form class="card" method="post" action="/admin/inscritos/<%= i.id %>/acao">
       <h3 style="font-size:18px;margin-bottom:12px">Endereço de entrega</h3>

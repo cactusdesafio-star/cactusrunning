@@ -1,0 +1,32 @@
+<%- include('topo') %>
+<h1>Ranking de km</h1>
+<form class="filtros" method="get">
+  <div><label for="desafio">Desafio</label><select id="desafio" name="desafio" onchange="this.form.submit()"><% desafios.forEach(x => { %><option value="<%= x.id %>" <%= String(f.desafio) === String(x.id) ? 'selected' : '' %>><%= x.titulo %></option><% }) %></select></div>
+  <% if (d) { %><a class="btn claro" href="/admin/ranking?desafio=<%= d.id %>&csv=1">Exportar planilha</a><% } %>
+</form>
+<% if (!d) { %><div class="vazio">Crie um desafio para ver o ranking.</div><% } else { %>
+<div class="cartoes-num">
+  <div class="card"><span class="dica" style="margin:0">Atletas pagos</span><b><%= rows.length %></b></div>
+  <div class="card"><span class="dica" style="margin:0">Km somados</span><b><%= u.km(totalKm) %></b></div>
+  <div class="card"><span class="dica" style="margin:0">Concluíram</span><b><%= rows.filter(r => r.entrega_status && r.entrega_status !== 'correndo').length %></b></div>
+</div>
+<div class="card rolagem" style="padding:8px 16px">
+<% if (!rows.length) { %><div class="vazio">Nenhum atleta pago neste desafio ainda.</div><% } else { %>
+<table class="tabela">
+  <tr><th>#</th><th>Atleta</th><th>Cidade</th><th>Km</th><th><%= u.livre(d) ? 'Meta' : '% da meta' %></th><th>Situação</th><th>Período</th></tr>
+  <% rows.forEach(r => { %>
+  <tr>
+    <td><b><%= r.posicao %>º</b></td>
+    <td><a href="/admin/inscritos/<%= r.inscricao_id %>"><b><%= r.nome %></b></a></td>
+    <td><%= r.cidade ? `${r.cidade}/${r.uf}` : '—' %></td>
+    <td><b><%= u.km(r.km) %></b></td>
+    <td><%= u.livre(d) ? 'KM Livre' : Math.min(100, u.pctMeta(r.km, d.meta_km)).toFixed(0) + '%' %></td>
+    <td><span class="st <%= r.entrega_status %>"><%= u.STATUS_ENTREGA[r.entrega_status] %></span></td>
+    <td class="dica" style="margin:0"><%= r.periodo_inicio ? `${u.dataBR(r.periodo_inicio)} a ${u.dataBR(r.periodo_fim)}` : '—' %></td>
+  </tr>
+  <% }) %>
+</table>
+<% } %>
+</div>
+<% } %>
+<%- include('rodape') %>

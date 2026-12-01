@@ -1,5 +1,5 @@
 <%- include('topo') %>
-<h1>Inscritos</h1>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><h1 style="margin:0">Inscritos</h1><a class="btn lima" href="/admin/inscritos/nova">+ Inscrição manual</a></div>
 <form class="filtros" method="get">
   <%- include('filtro-desafio') %>
   <div><label for="status">Pagamento</label><select id="status" name="status"><option value="">Pagos e pendentes</option><% [['pago','Pagos'],['pendente','Pendentes'],['cancelado','Cancelados']].forEach(([v,n]) => { %><option value="<%= v %>" <%= f.status === v ? 'selected' : '' %>><%= n %></option><% }) %></select></div>
