@@ -139,9 +139,9 @@
           <% atividades.forEach(a => { const fora = per && (a.data < per.inicio || a.data > per.fim); %>
           <tr>
             <td><%= u.dataBR(a.data) %></td><td><b><%= u.km(a.km) %></b><% if (mod === 'ambos') { %><div class="dica"><%= u.nomeAtiv(a.modalidade) %></div><% } %></td>
-            <td><%= a.origem === 'strava' ? 'Strava' : a.origem === 'painel' ? 'Organização' : 'Manual + print' %></td>
+            <td><%= a.origem === 'strava' ? 'Strava' : a.origem === 'painel' ? 'Organização' : a.origem === 'arquivo' ? 'Arquivo do app' : 'Manual + print' %><% if (a.detalhe) { %><div class="dica"><%= a.detalhe %></div><% } %></td>
             <td><span class="st <%= a.status %>"><%= {aprovado:'Validado',pendente:'Em análise',recusado:'Recusado'}[a.status] %></span><% if (a.motivo) { %><div class="dica"><%= a.motivo %></div><% } %><% if (fora) { %><div class="dica">Fora do período</div><% } %></td>
-            <td><% if (a.origem === 'manual') { %><form method="post" action="/desafio/<%= desafio.slug %>/km/<%= a.id %>/excluir" data-confirmar="Remover este registro?"><button class="btn claro pq">Remover</button></form><% } %></td>
+            <td><% if (['manual','arquivo'].includes(a.origem)) { %><form method="post" action="/desafio/<%= desafio.slug %>/km/<%= a.id %>/excluir" data-confirmar="Remover este registro?"><button class="btn claro pq">Remover</button></form><% } %></td>
           </tr>
           <% }) %>
         </table></div><% } %>
@@ -151,8 +151,32 @@
       <% if (per && hoje > per.fim) { %>
         <div class="card"><h3 style="font-size:20px">Seu período terminou</h3><p class="dica">O prazo para registrar <%= tN %> terminou em <%= u.dataBR(per.fim) %>.</p></div>
       <% } else { %>
-      <form class="card" method="post" action="/desafio/<%= desafio.slug %>/km">
-        <h3 style="font-size:20px;margin-bottom:12px">Registrar <%= t1 %></h3>
+      <form class="card" method="post" action="/desafio/<%= desafio.slug %>/arquivos" data-arquivos-form data-modalidade="<%= mod %>" data-inicio="<%= per.inicio %>" data-fim="<%= per.fim %>">
+        <h3 style="font-size:20px;margin-bottom:6px">Enviar arquivo do app ou relógio</h3>
+        <p class="dica" style="margin:0 0 12px">Mande o arquivo da <%= t1 %> (.gpx, .tcx, .fit ou o .zip do Garmin). A plataforma lê a data e os km sozinha. Dá para mandar várias de uma vez.</p>
+        <label class="arq-zona" data-arquivos-zona>
+          <input type="file" multiple accept=".gpx,.tcx,.fit,.zip,application/gpx+xml,application/zip" data-arquivos-input>
+          <b>Escolher arquivos</b><span class="dica">ou arraste para cá</span>
+        </label>
+        <div class="arq-lista" data-arquivos-lista hidden></div>
+        <input type="hidden" name="atividades" value="[]">
+        <button class="btn lima cheio" data-arquivos-enviar disabled>Escolha os arquivos</button>
+        <details class="como-exportar">
+          <summary>Como baixar o arquivo no meu app?</summary>
+          <ul>
+            <li><b>Strava:</b> no computador, abra a atividade → menu <i>⋯</i> → <i>Exportar GPX</i>. Ou conecte o Strava aqui embaixo e nem precisa de arquivo.</li>
+            <li><b>Garmin Connect:</b> no site connect.garmin.com, abra a atividade → engrenagem → <i>Exportar original</i> (baixa um .zip, pode mandar ele mesmo).</li>
+            <li><b>Coros:</b> no app, abra a atividade → compartilhar → <i>Exportar dados</i> → .fit ou .gpx.</li>
+            <li><b>Polar Flow:</b> abra a sessão no site → <i>Exportar sessão</i> → GPX ou TCX.</li>
+            <li><b>Suunto / Amazfit (Zepp):</b> abra a atividade → compartilhar/exportar → GPX.</li>
+            <li><b>Nike Run Club, Apple Watch, Samsung Health:</b> não exportam arquivo direto. Ligue o app ao Strava (ou use o app <i>HealthFit</i> no iPhone) ou envie o print abaixo.</li>
+          </ul>
+          <p class="dica" style="margin:0">No celular, o arquivo baixado fica em <i>Arquivos › Downloads</i>.</p>
+        </details>
+      </form>
+      <details class="card registrar-print">
+        <summary><b>Sem arquivo? Registre com print</b></summary>
+      <form method="post" action="/desafio/<%= desafio.slug %>/km" style="margin-top:12px">
         <% if (mod === 'ambos') { %>
         <fieldset class="campo" style="border:0;padding:0;margin:0 0 12px"><legend style="font-weight:700;font-size:15px;margin-bottom:8px">O que você fez?</legend>
           <div class="opcoes-tipo"><label class="opcao-tipo"><input type="radio" name="modalidade" value="corrida" required checked> <span><b>Corrida</b></span></label><label class="opcao-tipo"><input type="radio" name="modalidade" value="ciclismo" required> <span><b>Ciclismo</b></span></label></div>
@@ -170,6 +194,7 @@
         </div>
         <button class="btn lima cheio">Enviar km</button>
       </form>
+      </details>
       <% if (stravaOn) { %>
       <div class="card">
         <h3 style="font-size:20px;margin-bottom:8px">Pelo Strava</h3>

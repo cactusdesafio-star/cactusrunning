@@ -301,11 +301,49 @@ router.post('/desafio/:slug/km', precisaLogin, async (req, res, next) => {
     res.redirect(volta);
   } catch (e) { next(e); }
 });
+router.post('/desafio/:slug/arquivos', precisaLogin, async (req, res, next) => {
+  try {
+    const { d, insc } = await inscricaoPaga(req);
+    if (!insc) return res.redirect('/');
+    const volta = `/desafio/${d.slug}?aba=meus-km`;
+    let lista;
+    try { lista = JSON.parse(String(req.body.atividades || '[]')); } catch (_) { lista = []; }
+    if (!Array.isArray(lista) || !lista.length) { req.flash('erro', 'Escolha pelo menos um arquivo de atividade.'); return res.redirect(volta); }
+    const per = u.periodoDe(insc, d) || { inicio: d.data_inicio, fim: d.data_fim };
+    const modD = u.modalidade(d);
+    const hoje = u.hojeISO();
+    const existentes = await q("SELECT data, km, strava_id FROM atividades WHERE inscricao_id = ? AND status != 'recusado'", [insc.id]);
+    let ok = 0, kmTot = 0; const problemas = [];
+    for (const a of lista.slice(0, 40)) {
+      const data = String(a.data || '');
+      const kmv = Math.round(Number(a.km) * 100) / 100;
+      const seg = Math.max(0, Math.round(Number(a.segundos) || 0));
+      const ini = new Date(String(a.inicio || ''));
+      const mod = modD === 'ambos' ? (['corrida', 'ciclismo'].includes(a.modalidade) ? a.modalidade : 'corrida') : modD;
+      const maxKm = mod === 'ciclismo' ? 400 : 100;
+      const vel = seg > 0 ? kmv / (seg / 3600) : 0;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || isNaN(ini) || data < per.inicio || data > per.fim || data > hoje) { problemas.push(`${data ? u.dataBR(data) : 'sem data'}: fora do período`); continue; }
+      if (!(kmv >= 0.5 && kmv <= maxKm)) { problemas.push(`${u.dataBR(data)}: distância inválida`); continue; }
+      if (vel > (mod === 'ciclismo' ? 60 : 25)) { problemas.push(`${u.dataBR(data)}: velocidade incompatível`); continue; }
+      const chave = `arq:${ini.toISOString().slice(0, 16)}`;
+      // Mesma atividade já registrada (pelo arquivo, Strava ou manual com o mesmo km no mesmo dia)
+      if (existentes.some((e) => e.strava_id === chave || (e.data === data && Math.abs(e.km - kmv) <= Math.max(0.15, kmv * 0.03)))) { problemas.push(`${u.dataBR(data)} (${u.km(kmv)} km): já estava registrada`); continue; }
+      const pace = mod === 'corrida' && seg ? ` · ritmo ${Math.floor(seg / kmv / 60)}:${String(Math.round(seg / kmv % 60)).padStart(2, '0')}/km` : '';
+      const detalhe = `${String(a.nome || 'arquivo').slice(0, 80)}${seg ? ` · ${Math.floor(seg / 3600) ? Math.floor(seg / 3600) + 'h' : ''}${String(Math.floor(seg % 3600 / 60)).padStart(2, '0')}min` : ''}${pace}`;
+      const r = await run("INSERT OR IGNORE INTO atividades (inscricao_id, data, km, origem, modalidade, strava_id, detalhe, status) VALUES (?, ?, ?, 'arquivo', ?, ?, ?, 'aprovado')", [insc.id, data, kmv, mod, chave, detalhe]);
+      if (r.changes) { ok++; kmTot += kmv; existentes.push({ data, km: kmv, strava_id: chave }); }
+    }
+    await regras.atualizarConclusao(insc.id);
+    if (ok) req.flash('ok', `${ok} atividade${ok > 1 ? 's' : ''} importada${ok > 1 ? 's' : ''}: ${u.km(kmTot)} km somados ao seu total!`);
+    if (problemas.length) req.flash('erro', `Não entraram: ${problemas.slice(0, 6).join('; ')}${problemas.length > 6 ? '…' : ''}`);
+    res.redirect(volta);
+  } catch (e) { next(e); }
+});
 router.post('/desafio/:slug/km/:id/excluir', precisaLogin, async (req, res, next) => {
   try {
     const { d, insc } = await inscricaoPaga(req);
     if (!insc) return res.redirect('/');
-    await run("DELETE FROM atividades WHERE id = ? AND inscricao_id = ? AND origem = 'manual'", [Number(req.params.id), insc.id]);
+    await run("DELETE FROM atividades WHERE id = ? AND inscricao_id = ? AND origem IN ('manual', 'arquivo')", [Number(req.params.id), insc.id]);
     await regras.atualizarConclusao(insc.id);
     req.flash('ok', 'Registro removido.');
     res.redirect(`/desafio/${d.slug}?aba=meus-km`);

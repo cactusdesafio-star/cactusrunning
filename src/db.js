@@ -72,6 +72,7 @@ async function migrar() {
   if (!colsD2.includes('modalidade')) await db.execute("ALTER TABLE desafios ADD COLUMN modalidade TEXT NOT NULL DEFAULT 'corrida'");
   const colsA = (await db.execute('PRAGMA table_info(atividades)')).rows.map((r) => r.name);
   if (!colsA.includes('modalidade')) await db.execute("ALTER TABLE atividades ADD COLUMN modalidade TEXT NOT NULL DEFAULT 'corrida'");
+  if (!colsA.includes('detalhe')) await db.execute('ALTER TABLE atividades ADD COLUMN detalhe TEXT');
   // km agora é validado automaticamente
   await db.execute("UPDATE atividades SET status = 'aprovado' WHERE status = 'pendente'");
   if (!cols.includes('papel')) await db.execute("ALTER TABLE admins ADD COLUMN papel TEXT NOT NULL DEFAULT 'admin'");

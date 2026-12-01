@@ -251,3 +251,19 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(182,229,31,.55);b
 .tabela-frete{width:100%;border-collapse:collapse;margin-top:6px}.tabela-frete th{text-align:left;font-size:13px;color:var(--texto-2);padding:6px 4px}.tabela-frete td{padding:4px}.tabela-frete td:first-child{font-weight:600;white-space:nowrap;padding-right:10px}.tabela-frete input{width:100%}
 .check{display:flex;gap:10px;align-items:flex-start;margin:6px 0;font-size:15px;cursor:pointer}.check input{margin-top:4px}
 .cartoes-num{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:16px}.cartoes-num .card{padding:16px 18px}.cartoes-num b{display:block;font-size:28px;font-weight:800}
+
+/* Envio de arquivos de atividade */
+.arq-zona{display:flex;flex-direction:column;align-items:center;gap:4px;padding:22px 14px;border:2px dashed #c9d3a0;border-radius:14px;text-align:center;cursor:pointer;margin-bottom:12px;background:#fbfdf3;transition:.15s}
+.arq-zona:hover,.arq-zona.sobre{border-color:#8fb31c;background:#f2f8dc}
+.arq-zona input{position:absolute;width:1px;height:1px;opacity:0}
+.arq-lista{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.arq-item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:#f5f6f0;font-size:14px}
+.arq-item.arq-erro{background:#fdeeee}
+.arq-item .arq-nome{word-break:break-all;font-size:12px}
+.arq-msg{color:#b3261e;font-size:13px;font-weight:600;margin-top:2px}
+.arq-acoes{display:flex;gap:6px;align-items:center}
+.arq-acoes select{padding:6px 8px;border-radius:8px;border:1px solid #ccc;font-size:13px}
+.arq-tirar{border:0;background:transparent;font-size:16px;cursor:pointer;color:#777;padding:4px 6px}
+.como-exportar{margin-top:14px;font-size:14px}
+.como-exportar summary,.registrar-print summary{cursor:pointer;font-weight:600}
+.como-exportar ul{padding-left:18px;margin:10px 0;display:flex;flex-direction:column;gap:6px}
