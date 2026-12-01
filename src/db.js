@@ -13,6 +13,7 @@ const SCHEMA = [
   `CREATE TABLE IF NOT EXISTS midias (
      id INTEGER PRIMARY KEY AUTOINCREMENT, mime TEXT NOT NULL, dados TEXT NOT NULL, privado INTEGER NOT NULL DEFAULT 0,
      criado_em TEXT DEFAULT (datetime('now')))`,
+  `CREATE TABLE IF NOT EXISTS musica_partes (ordem INTEGER PRIMARY KEY, dados TEXT NOT NULL)`,
   `CREATE TABLE IF NOT EXISTS desafios (
      id INTEGER PRIMARY KEY AUTOINCREMENT, slug TEXT NOT NULL UNIQUE, titulo TEXT NOT NULL,
      chamada TEXT, descricao TEXT, regulamento TEXT, medalha_texto TEXT,

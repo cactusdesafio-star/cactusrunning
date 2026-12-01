@@ -7,5 +7,44 @@
 <script type="application/json" id="frete-tabela"><%- JSON.stringify(frete).replace(/</g, "\\u003c") %></script>
 <script src="/static/js/app.js?v=2"></script>
 <script src="/static/js/atividades.js?v=1"></script>
+<% if (typeof musica !== 'undefined' && musica) { %>
+<button type="button" class="som-botao" id="som-botao" aria-pressed="false" aria-label="Tocar música" hidden><span class="som-icone" aria-hidden="true"></span><span class="som-texto">Tocar música</span></button>
+<script>
+(function () {
+  const SRC = '/musica.mp3?v=<%= musica.versao %>';
+  const bt = document.getElementById('som-botao'), txt = bt.querySelector('.som-texto');
+  let ls; try { ls = window.localStorage; } catch (_) { ls = null; }
+  let ss; try { ss = window.sessionStorage; } catch (_) { ss = null; }
+  const desligada = () => { try { return ls && ls.getItem('cactus-musica') === 'off'; } catch (_) { return false; } };
+  const guardar = (k, v, s) => { try { s && s.setItem(k, v); } catch (_) {} };
+  const audio = new Audio(SRC); audio.loop = true; audio.volume = 0.45; audio.preload = 'auto';
+  try { const t = ss && Number(ss.getItem('cactus-musica-t')); if (t > 0) audio.currentTime = t; } catch (_) {}
+  const pintar = () => {
+    const tocando = !audio.paused;
+    bt.classList.toggle('tocando', tocando); bt.setAttribute('aria-pressed', String(tocando));
+    txt.textContent = tocando ? 'Parar música' : 'Tocar música'; bt.setAttribute('aria-label', txt.textContent);
+  };
+  audio.addEventListener('play', pintar); audio.addEventListener('pause', pintar);
+  const tocar = () => audio.play().then(pintar).catch(() => {});
+  bt.hidden = false; pintar();
+  bt.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (audio.paused) { guardar('cactus-musica', 'on', ls); tocar(); }
+    else { audio.pause(); guardar('cactus-musica', 'off', ls); }
+  });
+  if (!desligada()) {
+    // Os navegadores só liberam som depois do primeiro toque/clique: tenta já, e se bloquear, começa no primeiro gesto.
+    audio.play().then(pintar).catch(() => {
+      const iniciar = (ev) => { if (ev.target.closest && ev.target.closest('#som-botao')) return; sair(); if (!desligada()) tocar(); };
+      const evs = ['pointerdown', 'keydown', 'touchstart'];
+      const sair = () => evs.forEach((n) => document.removeEventListener(n, iniciar, true));
+      evs.forEach((n) => document.addEventListener(n, iniciar, true));
+    });
+  }
+  const salvarTempo = () => { if (!audio.paused) guardar('cactus-musica-t', String(audio.currentTime), ss); };
+  setInterval(salvarTempo, 2000); addEventListener('pagehide', salvarTempo);
+})();
+</script>
+<% } %>
 </body>
 </html>

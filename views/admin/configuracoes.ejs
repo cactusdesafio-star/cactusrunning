@@ -23,6 +23,41 @@
       <p class="dica" style="margin-top:0">Taxa da plataforma: <b><%= (taxas.plataforma*100).toFixed(0) %>%</b> por inscrição (definida em contrato com a Impulso Esportivo).</p>
       <button class="btn claro">Salvar taxas</button>
     </form>
+    <section class="card" id="musica">
+      <h2 style="font-size:20px;margin-bottom:8px">Música do site</h2>
+      <p class="dica" style="margin-top:0">Toca ao abrir o site. O atleta pode parar no botão de som (canto da tela), e o site lembra a escolha dele.</p>
+      <% if (musica.versao) { %>
+        <p style="margin:0 0 10px"><b><%= musica.nome %></b> · <span class="st <%= musica.ativa ? 'enviada' : 'correndo' %>"><%= musica.ativa ? 'Tocando no site' : 'Desligada' %></span></p>
+        <audio controls preload="none" src="/musica.mp3?v=<%= musica.versao %>" style="width:100%;margin-bottom:10px"></audio>
+        <form method="post" action="/admin/musica/ativar" style="margin-bottom:14px"><input type="hidden" name="ativa" value="<%= musica.ativa ? '0' : '1' %>"><button class="btn claro pq"><%= musica.ativa ? 'Desligar música do site' : 'Ligar música do site' %></button></form>
+      <% } %>
+      <div class="campo"><label for="musica-arquivo"><%= musica.versao ? 'Trocar a música' : 'Enviar música' %> (MP3, até 8 MB)</label><input id="musica-arquivo" type="file" accept="audio/mpeg,.mp3"></div>
+      <button type="button" class="btn lima" id="musica-enviar">Enviar música</button>
+      <p class="dica" id="musica-status" style="margin-bottom:0"></p>
+      <script>
+        (function () {
+          const inp = document.getElementById('musica-arquivo'), bt = document.getElementById('musica-enviar'), st = document.getElementById('musica-status');
+          bt.addEventListener('click', async () => {
+            const f = inp.files[0];
+            if (!f) { st.textContent = 'Escolha o arquivo MP3 primeiro.'; return; }
+            if (f.size > 8e6) { st.textContent = 'Arquivo grande demais (máximo 8 MB).'; return; }
+            bt.disabled = true;
+            try {
+              const bytes = new Uint8Array(await f.arrayBuffer());
+              let bin = ''; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+              const b64 = btoa(bin), tam = 600000, total = Math.ceil(b64.length / tam);
+              for (let i = 0; i < total; i++) {
+                st.textContent = `Enviando… ${Math.round(i / total * 100)}%`;
+                const r = await fetch('/admin/musica/parte', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ i, total, nome: f.name.replace(/\.mp3$/i, ''), dados: b64.slice(i * tam, (i + 1) * tam) }) });
+                const j = await r.json().catch(() => ({}));
+                if (!r.ok) throw new Error(j.erro || 'Falha no envio');
+              }
+              st.textContent = 'Música enviada e ligada no site!'; setTimeout(() => location.reload(), 900);
+            } catch (e) { st.textContent = 'Erro: ' + e.message; bt.disabled = false; }
+          });
+        })();
+      </script>
+    </section>
     <form class="card" id="frete" method="post" action="/admin/configuracoes/frete">
       <h2 style="font-size:20px;margin-bottom:8px">Frete da medalha</h2>
       <p class="dica" style="margin-top:0">Valores usados no "Calcular frete" do site, pelo CEP do atleta. O frete é cobrado à parte (não entra na inscrição). Deixe em branco a região que for "a combinar".</p>

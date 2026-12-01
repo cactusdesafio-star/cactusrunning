@@ -5,7 +5,7 @@ const express = require('express');
 const session = require('express-session');
 const bcrypt = require('bcryptjs');
 
-const { migrar, one, q, run } = require('./src/db');
+const { migrar, one, q, run, getConfig } = require('./src/db');
 const { TursoStore, limparExpiradas } = require('./src/sessao');
 const util = require('./src/util');
 const regras = require('./src/regras');
@@ -44,8 +44,33 @@ app.use(async (req, res, next) => {
       instagram: process.env.CACTUS_INSTAGRAM || 'cactusrunning_br',
     };
     res.locals.frete = await util.tabelaFrete();
+    res.locals.musica = (await getConfig('musica_ativa')) === '1' ? { versao: await getConfig('musica_versao', '1') } : null;
     req.flash = (tipo, msg) => { req.session.flash = { tipo, msg }; };
     next();
+  } catch (e) { next(e); }
+});
+
+// Música de fundo do site (guardada em partes no banco). Responde a Range, que o iPhone exige para tocar áudio.
+let musicaCache = null;
+app.get('/musica.mp3', async (req, res, next) => {
+  try {
+    const versao = await getConfig('musica_versao');
+    if (!versao) return res.status(404).end();
+    if (!musicaCache || musicaCache.versao !== versao) {
+      const partes = await q('SELECT dados FROM musica_partes ORDER BY ordem');
+      musicaCache = { versao, buf: Buffer.from(partes.map((p) => p.dados).join(''), 'base64') };
+    }
+    const { buf } = musicaCache, total = buf.length;
+    res.set({ 'Content-Type': 'audio/mpeg', 'Accept-Ranges': 'bytes', 'Cache-Control': 'public, max-age=604800' });
+    const m = /bytes=(\d*)-(\d*)/.exec(req.headers.range || '');
+    if (m) {
+      const ini = m[1] ? Number(m[1]) : Math.max(0, total - Number(m[2]));
+      const fim = m[1] && m[2] ? Math.min(Number(m[2]), total - 1) : total - 1;
+      if (ini >= total || ini > fim) return res.status(416).set('Content-Range', `bytes */${total}`).end();
+      res.status(206).set({ 'Content-Range': `bytes ${ini}-${fim}/${total}`, 'Content-Length': fim - ini + 1 });
+      return res.end(buf.subarray(ini, fim + 1));
+    }
+    res.set('Content-Length', total).end(buf);
   } catch (e) { next(e); }
 });
 

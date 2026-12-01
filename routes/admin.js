@@ -523,9 +523,32 @@ router.post('/avisos/:id/excluir', async (req, res, next) => {
 router.get('/configuracoes', async (req, res, next) => {
   try {
     const admins = res.locals.admin.papel === 'master' ? await q('SELECT id, nome, email, papel, criado_em FROM admins ORDER BY papel DESC, id') : [];
-    render(res, 'configuracoes', { titulo: 'Configurações', mpConta: await mp.conta(), oauth: mp.oauthDisponivel(), taxas: await u.taxas(), admins, baseUrl: process.env.BASE_URL || '' });
+    render(res, 'configuracoes', { titulo: 'Configurações', mpConta: await mp.conta(), oauth: mp.oauthDisponivel(), taxas: await u.taxas(), admins, musica: { nome: await getConfig('musica_nome'), ativa: (await getConfig('musica_ativa')) === '1', versao: await getConfig('musica_versao') }, baseUrl: process.env.BASE_URL || '' });
   } catch (e) { next(e); }
 });
+// ---------- Música de fundo do site ----------
+router.post('/musica/parte', async (req, res) => {
+  try {
+    const i = Number(req.body.i), total = Number(req.body.total), dados = String(req.body.dados || '');
+    if (!(i >= 0 && total > 0 && total <= 40 && i < total) || !/^[A-Za-z0-9+/=]+$/.test(dados)) return res.status(400).json({ erro: 'Parte inválida' });
+    if (i === 0) await run('DELETE FROM musica_partes');
+    await run('INSERT OR REPLACE INTO musica_partes (ordem, dados) VALUES (?, ?)', [i, dados]);
+    if (i === total - 1) {
+      const n = await one('SELECT COUNT(*) AS n FROM musica_partes');
+      if (Number(n.n) !== total) return res.status(400).json({ erro: 'O envio ficou incompleto. Tente de novo.' });
+      await setConfig('musica_nome', String(req.body.nome || 'música').slice(0, 120));
+      await setConfig('musica_versao', String(Date.now()));
+      await setConfig('musica_ativa', '1');
+    }
+    res.json({ ok: true });
+  } catch (e) { console.error(e); res.status(500).json({ erro: e.message }); }
+});
+router.post('/musica/ativar', async (req, res) => {
+  await setConfig('musica_ativa', req.body.ativa === '1' && (await getConfig('musica_versao')) ? '1' : '0');
+  req.flash('ok', req.body.ativa === '1' ? 'Música ligada no site.' : 'Música desligada no site.');
+  res.redirect('/admin/configuracoes#musica');
+});
+
 router.get('/mercadopago/conectar', (req, res) => {
   if (!mp.oauthDisponivel()) { req.flash('erro', 'A Impulso Esportivo ainda não configurou a aplicação do Mercado Pago (MP_CLIENT_ID / MP_CLIENT_SECRET).'); return res.redirect('/admin/configuracoes'); }
   const state = crypto.randomBytes(12).toString('hex');
