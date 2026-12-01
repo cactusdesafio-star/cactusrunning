@@ -1,0 +1,53 @@
+<%- include('topo') %>
+<a href="/admin/inscritos" style="font-weight:600">← Inscritos</a>
+<h1 style="margin:8px 0 6px">Inscrição em lote</h1>
+<p class="dica" style="margin:0 0 18px">Só com os nomes. Cada atleta recebe um login e uma senha; no primeiro acesso ele completa CPF, e-mail, WhatsApp e endereço.</p>
+<% if (erro) { %><div class="flash erro"><%= erro %></div><% } %>
+<% if (criados) { %>
+  <div class="flash ok"><%= criados.length %> atleta(s) inscrito(s) em <b><%= d.titulo %></b><%= pago ? ` — pago, período de ${u.dataBR(inicio)} a ${u.dataBR(fim)}` : ' — pendente de pagamento' %>. Envie o login de cada um.</div>
+  <section class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+      <h2 style="font-size:20px;margin:0">Logins criados</h2>
+      <button type="button" class="btn claro pq" data-copiar-tudo>Copiar lista</button>
+    </div>
+    <p class="dica" style="margin-top:0">Guarde agora: as senhas não aparecem de novo. Se alguém perder, gere outra na página do inscrito.</p>
+    <div class="rolagem"><table class="tabela">
+      <tr><th>Atleta</th><th>Login</th><th>Senha</th><th></th></tr>
+      <% criados.forEach(c => { %>
+      <tr>
+        <td><a href="/admin/inscritos/<%= c.inscId %>"><b><%= c.nome %></b></a></td>
+        <td><code><%= c.login %></code></td>
+        <td><code><%= c.senha %></code></td>
+        <td style="white-space:nowrap"><button type="button" class="btn claro pq" data-copiar="<%= c.mensagem %>">Copiar mensagem</button> <a class="btn pq" style="background:#25D366;color:#fff" href="https://wa.me/?text=<%= encodeURIComponent(c.mensagem) %>" target="_blank" rel="noopener">WhatsApp</a></td>
+      </tr>
+      <% }) %>
+    </table></div>
+    <textarea data-lista hidden><%= criados.map(c => `${c.nome} — login: ${c.login} — senha: ${c.senha}`).join('\n') %></textarea>
+  </section>
+  <p style="margin-top:16px"><a href="/admin/inscritos/lote" class="btn claro">Inscrever outro grupo</a></p>
+  <script>
+    document.querySelectorAll('[data-copiar]').forEach(b => b.addEventListener('click', async () => { await navigator.clipboard.writeText(b.dataset.copiar); b.textContent = 'Copiado!'; setTimeout(() => b.textContent = 'Copiar mensagem', 1500); }));
+    const t = document.querySelector('[data-copiar-tudo]'); t && t.addEventListener('click', async () => { await navigator.clipboard.writeText(document.querySelector('[data-lista]').value); t.textContent = 'Copiado!'; setTimeout(() => t.textContent = 'Copiar lista', 1500); });
+  </script>
+<% } else { %>
+<form method="post" action="/admin/inscritos/lote" class="duas">
+  <section class="card">
+    <h2 style="font-size:20px;margin-bottom:12px">Atletas</h2>
+    <div class="campo"><label for="nomes">Nomes — um por linha</label>
+      <textarea id="nomes" name="nomes" rows="12" required placeholder="Maria da Silva&#10;João Santos&#10;Ana"><%= b.nomes || '' %></textarea>
+      <p class="dica">Pode ser só o primeiro nome. O atleta corrige o nome completo no primeiro acesso.</p></div>
+  </section>
+  <section class="card">
+    <h2 style="font-size:20px;margin-bottom:12px">Desafio e pagamento</h2>
+    <div class="campo"><label for="desafio">Desafio</label>
+      <select id="desafio" name="desafio" required><option value="">Escolha…</option>
+        <% desafios.forEach(d => { %><option value="<%= d.id %>" <%= String(b.desafio) === String(d.id) ? 'selected' : '' %>><%= d.titulo %> · <%= u.brl(d.valor_centavos) %> · <%= d.duracao_dias %> dias</option><% }) %>
+      </select></div>
+    <div class="campo"><label for="inicio">Começam o desafio em</label><input type="date" id="inicio" name="inicio" required value="<%= b.inicio || '' %>"></div>
+    <div class="campo"><label for="valor">Valor pago por atleta (R$)</label><input id="valor" name="valor" inputmode="decimal" value="<%= b.valor || '' %>" placeholder="valor do desafio"><p class="dica">Em branco = valor do desafio. Use 0 para cortesia.</p></div>
+    <label class="check"><input type="checkbox" name="pago" value="1" <%= b.pago ? 'checked' : '' %>> <span><b>Marcar como pago</b> — as inscrições já ficam ativas.</span></label>
+    <button class="btn lima cheio" style="margin-top:16px">Inscrever e gerar logins</button>
+  </section>
+</form>
+<% } %>
+<%- include('rodape') %>

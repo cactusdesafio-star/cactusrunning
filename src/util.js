@@ -90,7 +90,9 @@ function cpfValido(cpf) {
   }
   return true;
 }
-function formatarCpf(c) { c = soDigitos(c); return c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4'); }
+const EMAIL_PROVISORIO = '@a-completar.cactus';
+const emailReal = (e) => (e && !String(e).endsWith(EMAIL_PROVISORIO) ? e : '');
+function formatarCpf(c) { if (!/^\d{11}$/.test(soDigitos(c)) || String(c).startsWith('L:')) return 'a completar'; c = soDigitos(c); return c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4'); }
 function formatarFone(f) {
   f = soDigitos(f).replace(/^55(?=\d{10,11}$)/, '');
   return f.length === 11 ? f.replace(/(\d{2})(\d{5})(\d{4})/, '($1) $2-$3') : f.replace(/(\d{2})(\d{4})(\d{4})/, '($1) $2-$3');
@@ -136,4 +138,4 @@ async function tabelaFrete() {
   return { origem: t.origem || 'PE', faixas, regioes: REGIAO_UF, ativo: Object.values(faixas).some((f) => f.valor != null) };
 }
 
-module.exports = { FAIXAS_FRETE, REGIAO_UF, tabelaFrete, MODALIDADES, modalidade, termo, nomeAtiv, livre, pctMeta, textoMeta, brl, parseReais, taxas, calcular, hojeISO, dataBR, dataHoraBR, diasEntre, somarDias, periodoDe, fase, inscricoesAbertas, km, slugify, soDigitos, cpfValido, formatarCpf, formatarFone, linkWhats, iniciais, nomeCurto, csv, STATUS_ENTREGA };
+module.exports = { EMAIL_PROVISORIO, emailReal, FAIXAS_FRETE, REGIAO_UF, tabelaFrete, MODALIDADES, modalidade, termo, nomeAtiv, livre, pctMeta, textoMeta, brl, parseReais, taxas, calcular, hojeISO, dataBR, dataHoraBR, diasEntre, somarDias, periodoDe, fase, inscricoesAbertas, km, slugify, soDigitos, cpfValido, formatarCpf, formatarFone, linkWhats, iniciais, nomeCurto, csv, STATUS_ENTREGA };

@@ -75,6 +75,11 @@ async function migrar() {
   if (!colsA.includes('detalhe')) await db.execute('ALTER TABLE atividades ADD COLUMN detalhe TEXT');
   // km agora é validado automaticamente
   await db.execute("UPDATE atividades SET status = 'aprovado' WHERE status = 'pendente'");
+  // Login simples (inscrição em lote) e cadastro a completar no primeiro acesso
+  const colsAt = (await db.execute('PRAGMA table_info(atletas)')).rows.map((r) => r.name);
+  if (!colsAt.includes('login')) await db.execute('ALTER TABLE atletas ADD COLUMN login TEXT');
+  if (!colsAt.includes('completar')) await db.execute('ALTER TABLE atletas ADD COLUMN completar INTEGER NOT NULL DEFAULT 0');
+  await db.execute('CREATE UNIQUE INDEX IF NOT EXISTS ux_atletas_login ON atletas(login)');
   if (!cols.includes('papel')) await db.execute("ALTER TABLE admins ADD COLUMN papel TEXT NOT NULL DEFAULT 'admin'");
 }
 

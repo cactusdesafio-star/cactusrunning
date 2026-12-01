@@ -162,7 +162,7 @@ async function filtrarInscritos(qs) {
   if (qs.desafio) { cond.push('i.desafio_id = ?'); args.push(Number(qs.desafio)); }
   if (qs.status) { cond.push('i.status = ?'); args.push(qs.status); } else cond.push("i.status != 'cancelado'");
   if (qs.busca) { const t = `%${qs.busca}%`; cond.push('(at.nome LIKE ? OR at.cpf LIKE ? OR at.email LIKE ? OR i.cidade LIKE ?)'); args.push(t, `%${u.soDigitos(qs.busca) || '#'}%`, t, t); }
-  const rows = await q(`SELECT i.*, at.nome, at.cpf, at.email, at.whatsapp, d.titulo, d.meta_km
+  const rows = await q(`SELECT i.*, at.nome, at.cpf, at.email, at.whatsapp, at.login, at.completar, d.titulo, d.meta_km
     FROM inscricoes i JOIN atletas at ON at.id = i.atleta_id JOIN desafios d ON d.id = i.desafio_id
     WHERE ${cond.join(' AND ')} ORDER BY COALESCE(i.pago_em, i.criado_em) DESC LIMIT 2000`, args);
   for (const r of rows) r.prog = r.status === 'pago' ? await regras.progresso(r.id) : { km: 0, corridas: 0 };
@@ -237,6 +237,47 @@ router.post('/inscritos/nova', async (req, res, next) => {
     req.flash('ok', `Inscrição criada${pago ? ` e marcada como paga — começa em ${u.dataBR(inicio)}` : ''}.${senha ? ' Envie o login ao atleta pelo WhatsApp.' : ' O atleta já tinha conta: ele entra com a senha que já usa.'}`);
     res.redirect(`/admin/inscritos/${inscId}`);
   } catch (e) { console.error(e); erro('Não foi possível salvar: ' + e.message); }
+});
+
+// ---------- Inscrição em lote: só os nomes; cada atleta completa o cadastro no 1º acesso ----------
+router.get('/inscritos/lote', async (req, res, next) => {
+  try {
+    const desafios = await q('SELECT id, titulo, valor_centavos, duracao_dias FROM desafios ORDER BY data_inicio DESC');
+    render(res, 'inscricao-lote', { titulo: 'Inscrição em lote', desafios, b: { desafio: req.query.desafio || '', inicio: u.hojeISO(), pago: '1' }, erro: null, criados: null });
+  } catch (e) { next(e); }
+});
+router.post('/inscritos/lote', async (req, res, next) => {
+  const b = req.body;
+  const desafios = await q('SELECT id, titulo, valor_centavos, duracao_dias FROM desafios ORDER BY data_inicio DESC').catch(() => []);
+  const tela = (extra) => render(res, 'inscricao-lote', { titulo: 'Inscrição em lote', desafios, b, erro: null, criados: null, ...extra });
+  try {
+    const d = await one('SELECT * FROM desafios WHERE id = ?', [Number(b.desafio)]);
+    if (!d) return tela({ erro: 'Escolha o desafio.' });
+    const nomes = String(b.nomes || '').split(/\r?\n/).map((n) => n.trim().replace(/\s+/g, ' ')).filter((n) => n.length >= 2).slice(0, 200);
+    if (!nomes.length) return tela({ erro: 'Escreva pelo menos um nome (um por linha).' });
+    const inicio = /^\d{4}-\d{2}-\d{2}$/.test(b.inicio || '') ? b.inicio : u.hojeISO();
+    const valor = String(b.valor || '').trim() === '' ? d.valor_centavos : u.parseReais(b.valor);
+    if (!(valor >= 0)) return tela({ erro: 'Valor inválido.' });
+    const pago = Boolean(b.pago);
+    const fim = u.somarDias(inicio, (d.duracao_dias || 1) - 1);
+    const v = u.calcular(valor, (await u.taxas()).plataforma, 0);
+    const criados = [];
+    for (const nome of nomes) {
+      const base = u.slugify(nome).replace(/-/g, '.').slice(0, 30) || 'atleta';
+      let login = base, n = 1;
+      while (await one('SELECT id FROM atletas WHERE login = ? OR email = ?', [login, login])) login = `${base}${++n}`;
+      const senha = String(crypto.randomInt(100000, 1000000));
+      const r = await run('INSERT INTO atletas (nome, cpf, email, whatsapp, senha_hash, login, completar) VALUES (?, ?, ?, \'\', ?, ?, 1)',
+        [nome, `L:${login}`, `${login}${u.EMAIL_PROVISORIO}`, await bcrypt.hash(senha, 10), login]);
+      const ri = await run(`INSERT INTO inscricoes (desafio_id, atleta_id, status, metodo, valor_base, taxa_plataforma, taxa_mp, total, pago_em, periodo_inicio, periodo_fim)
+        VALUES (?, ?, ?, 'manual', ?, ?, 0, ?, ${pago ? "datetime('now')" : 'NULL'}, ?, ?)`,
+      [d.id, r.lastId, pago ? 'pago' : 'pendente', v.valor_base, v.taxa_plataforma, v.total, pago ? inicio : null, pago ? fim : null]);
+      criados.push({ nome, login, senha, inscId: ri.lastId });
+    }
+    const msg = (c) => `Olá, ${c.nome.split(' ')[0]}! Sua inscrição no desafio ${d.titulo} da Cactus Running está ${pago ? 'confirmada' : 'registrada'}.${pago ? ` Seu desafio começa em ${u.dataBR(inicio)} e vai até ${u.dataBR(fim)}.` : ''}\n\nAcesse ${siteUrl(req)}/entrar\nLogin: ${c.login}\nSenha: ${c.senha}\n\nNo primeiro acesso, complete seus dados (CPF, e-mail, WhatsApp e endereço para a medalha). Depois é só registrar seus km!`;
+    criados.forEach((c) => { c.mensagem = msg(c); });
+    tela({ criados, d, inicio, fim, pago });
+  } catch (e) { console.error(e); tela({ erro: 'Não foi possível salvar: ' + e.message }); }
 });
 
 // ---------- Ranking (km percorridos) ----------

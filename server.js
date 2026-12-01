@@ -37,7 +37,7 @@ app.use(async (req, res, next) => {
     res.locals.caminho = req.path;
     res.locals.flash = req.session.flash || null;
     delete req.session.flash;
-    res.locals.atleta = req.session.atletaId ? await one('SELECT id, nome, email, cpf, whatsapp FROM atletas WHERE id = ?', [req.session.atletaId]) : null;
+    res.locals.atleta = req.session.atletaId ? await one('SELECT id, nome, email, cpf, whatsapp, login, completar FROM atletas WHERE id = ?', [req.session.atletaId]) : null;
     res.locals.admin = req.session.adminId ? await one('SELECT id, nome, email, papel FROM admins WHERE id = ?', [req.session.adminId]) : null;
     res.locals.marca = {
       whatsapp: process.env.CACTUS_WHATSAPP || '',

@@ -2,11 +2,11 @@
 <main class="wrap"><div class="card pag">
   <p style="color:var(--ok);font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:13px;margin:0">Área do atleta</p>
   <h1 style="font-size:40px;font-weight:900;margin-top:4px">Entrar</h1>
-  <p style="color:var(--texto-2);margin:8px 0 20px;font-size:17px">Use o e-mail ou CPF da sua inscrição.</p>
+  <p style="color:var(--texto-2);margin:8px 0 20px;font-size:17px">Use o e-mail, CPF ou o login que a Cactus te enviou.</p>
   <% if (erro) { %><div class="flash erro" role="alert"><%= erro %></div><% } %>
   <form method="post" action="/entrar">
     <input type="hidden" name="voltar" value="<%= voltar %>">
-    <div class="campo"><label for="login">E-mail ou CPF</label><input id="login" name="login" required autocomplete="username" value="<%= login %>"></div>
+    <div class="campo"><label for="login">E-mail, CPF ou login</label><input id="login" name="login" required autocomplete="username" autocapitalize="none" value="<%= login %>"></div>
     <div class="campo"><label for="senha">Senha</label><input id="senha" name="senha" type="password" required autocomplete="current-password"></div>
     <button class="btn cheio" style="min-height:56px;font-size:18px">Entrar na área do atleta</button>
   </form>

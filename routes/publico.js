@@ -14,6 +14,45 @@ const precisaLogin = (req, res, next) => {
   req.flash('info', 'Entre na sua conta para continuar.');
   res.redirect('/entrar?voltar=' + encodeURIComponent(req.originalUrl));
 };
+// Atleta inscrito pela organização com login simples: completa o cadastro antes de usar a área
+router.use((req, res, next) => {
+  const at = res.locals.atleta;
+  if (at && at.completar && !['/completar-cadastro', '/sair'].includes(req.path) && req.method === 'GET') return res.redirect('/completar-cadastro');
+  next();
+});
+router.get('/completar-cadastro', precisaLogin, async (req, res, next) => {
+  try {
+    const at = await one('SELECT * FROM atletas WHERE id = ?', [req.session.atletaId]);
+    if (!at.completar) return res.redirect('/minha-conta');
+    const insc = await one('SELECT * FROM inscricoes WHERE atleta_id = ? ORDER BY id DESC LIMIT 1', [at.id]);
+    res.render('completar', { titulo: 'Complete seu cadastro', b: { nome: at.nome }, e_: insc || {}, erro: null });
+  } catch (e) { next(e); }
+});
+router.post('/completar-cadastro', precisaLogin, async (req, res, next) => {
+  const b = req.body;
+  const erro = (msg) => res.status(400).render('completar', { titulo: 'Complete seu cadastro', b, e_: b, erro: msg });
+  try {
+    const at = await one('SELECT * FROM atletas WHERE id = ?', [req.session.atletaId]);
+    if (!at.completar) return res.redirect('/minha-conta');
+    const nome = String(b.nome || '').trim().replace(/\s+/g, ' '), cpf = u.soDigitos(b.cpf), email = String(b.email || '').trim().toLowerCase(), whats = u.soDigitos(b.whatsapp);
+    if (nome.split(' ').length < 2) return erro('Informe seu nome completo (nome e sobrenome).');
+    if (!u.cpfValido(cpf)) return erro('CPF inválido.');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return erro('E-mail inválido.');
+    if (whats.length < 10) return erro('WhatsApp inválido. Coloque o DDD.');
+    if (await one('SELECT id FROM atletas WHERE cpf = ? AND id != ?', [cpf, at.id])) return erro('Este CPF já tem cadastro. Fale com a Cactus para juntar as contas.');
+    if (await one('SELECT id FROM atletas WHERE email = ? AND id != ?', [email, at.id])) return erro('Este e-mail já tem cadastro. Use outro ou fale com a Cactus.');
+    const senha = String(b.senha || '');
+    if (senha && senha.length < 6) return erro('A nova senha precisa ter pelo menos 6 caracteres.');
+    if (senha && senha !== String(b.senha2 || '')) return erro('As duas senhas não são iguais.');
+    if (u.soDigitos(b.cep).length !== 8 || !b.rua || !b.numero || !b.bairro || !b.cidade || String(b.uf || '').trim().length !== 2) return erro('Preencha o endereço completo para o envio da medalha.');
+    await run('UPDATE atletas SET nome = ?, cpf = ?, email = ?, whatsapp = ?, completar = 0 WHERE id = ?', [nome, cpf, email, whats, at.id]);
+    if (senha) await run('UPDATE atletas SET senha_hash = ? WHERE id = ?', [await bcrypt.hash(senha, 10), at.id]);
+    await run("UPDATE inscricoes SET cep = ?, rua = ?, numero = ?, complemento = ?, bairro = ?, cidade = ?, uf = ?, referencia = ? WHERE atleta_id = ? AND entrega_status IN ('correndo', 'concluiu')",
+      [u.soDigitos(b.cep), b.rua.trim(), b.numero.trim(), String(b.complemento || '').trim(), b.bairro.trim(), b.cidade.trim(), b.uf.trim().toUpperCase(), String(b.referencia || '').trim(), at.id]);
+    req.flash('ok', `Cadastro completo! Agora você também pode entrar com seu e-mail ou CPF.`);
+    res.redirect('/minha-conta');
+  } catch (e) { next(e); }
+});
 const voltarSeguro = (v) => (typeof v === 'string' && v.startsWith('/') && !v.startsWith('//') ? v : '/minha-conta');
 
 async function desafioPorSlug(slug, admin) {
@@ -45,9 +84,9 @@ router.post('/entrar', async (req, res, next) => {
   try {
     const login = String(req.body.login || '').trim().toLowerCase();
     const cpf = u.soDigitos(login);
-    const at = await one('SELECT * FROM atletas WHERE email = ? OR (cpf = ? AND ? != \'\')', [login, cpf, cpf]);
+    const at = await one('SELECT * FROM atletas WHERE email = ? OR login = ? OR (cpf = ? AND ? != \'\')', [login, login, cpf, cpf]);
     if (!at || !(await bcrypt.compare(String(req.body.senha || ''), at.senha_hash))) {
-      return res.status(401).render('entrar', { titulo: 'Entrar', voltar: req.body.voltar || '', erro: 'E-mail/CPF ou senha incorretos.', login: req.body.login });
+      return res.status(401).render('entrar', { titulo: 'Entrar', voltar: req.body.voltar || '', erro: 'Login ou senha incorretos.', login: req.body.login });
     }
     req.session.regenerate((err) => {
       if (err) return next(err);

@@ -1,7 +1,7 @@
 <%- include('topo') %>
 <a href="/admin/inscritos?desafio=<%= i.desafio_id %>" style="font-weight:600">← Inscritos</a>
 <div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:8px 0 18px"><h1 style="margin:0"><%= i.nome %></h1><span class="st <%= i.status %>"><%= {pago:'Pago',pendente:'Pagamento pendente',cancelado:'Cancelado'}[i.status] %></span></div>
-<% if (novaSenha) { const msgLogin = `Olá, ${i.nome.split(' ')[0]}! Sua inscrição no desafio ${i.titulo} da Cactus Running está ${i.status === 'pago' ? 'confirmada' : 'registrada'}.${i.periodo_inicio ? ` Seu desafio começa em ${u.dataBR(i.periodo_inicio)} e vai até ${u.dataBR(i.periodo_fim)}.` : ''}\n\nAcesse ${siteUrl}/entrar\nLogin: ${i.email} (ou seu CPF)\nSenha: ${novaSenha}\n\nLá você registra seus km e acompanha o envio da medalha.`; %>
+<% if (novaSenha) { const msgLogin = `Olá, ${i.nome.split(' ')[0]}! Sua inscrição no desafio ${i.titulo} da Cactus Running está ${i.status === 'pago' ? 'confirmada' : 'registrada'}.${i.periodo_inicio ? ` Seu desafio começa em ${u.dataBR(i.periodo_inicio)} e vai até ${u.dataBR(i.periodo_fim)}.` : ''}\n\nAcesse ${siteUrl}/entrar\nLogin: ${i.completar ? i.login : i.email + ' (ou seu CPF)'}\nSenha: ${novaSenha}\n\n${i.completar ? 'No primeiro acesso, complete seus dados (CPF, e-mail, WhatsApp e endereço). ' : ''}Lá você registra seus km e acompanha o envio da medalha.`; %>
 <div class="flash ok">Senha provisória: <b style="font-size:20px;letter-spacing:.05em"><%= novaSenha %></b> · <a class="btn pq lima" href="<%= u.linkWhats(i.whatsapp, msgLogin) %>" target="_blank" rel="noopener">Enviar login pelo WhatsApp</a></div><% } %>
 <div class="duas">
   <div style="display:flex;flex-direction:column;gap:18px">
@@ -43,7 +43,7 @@
   </div>
   <aside style="display:flex;flex-direction:column;gap:18px">
     <div class="card">
-      <p style="margin:0;color:var(--texto-2);font-size:15px">CPF <%= u.formatarCpf(i.cpf) %><br><%= i.email %><br><a href="<%= u.linkWhats(i.whatsapp) %>" target="_blank" rel="noopener"><%= u.formatarFone(i.whatsapp) %></a></p>
+      <p style="margin:0;color:var(--texto-2);font-size:15px">CPF <%= u.formatarCpf(i.cpf) %><br><%= u.emailReal(i.email) || (i.login ? 'login: ' + i.login + ' (cadastro a completar)' : '') %><br><a href="<%= u.linkWhats(i.whatsapp) %>" target="_blank" rel="noopener"><%= u.formatarFone(i.whatsapp) %></a></p>
       <table class="resumo" style="margin-top:12px">
         <tr><td>Líquido da Cactus</td><td><%= u.brl(i.valor_base) %></td></tr>
         <tr><td>Taxa da plataforma</td><td><%= u.brl(i.taxa_plataforma) %></td></tr>
