@@ -4,6 +4,7 @@
     <span><a href="https://instagram.com/<%= marca.instagram %>" target="_blank" rel="noopener">@<%= marca.instagram %></a><% if (marca.whatsapp) { %> · <a href="<%= u.linkWhats(marca.whatsapp, 'Olá! Tenho uma dúvida sobre um desafio da Cactus Running.') %>" target="_blank" rel="noopener">WhatsApp</a><% } %> · <a href="/admin/entrar">Área administrativa</a> · Plataforma por <a href="https://instagram.com/impulsoesportivo26" target="_blank" rel="noopener">Impulso Esportivo</a></span>
   </div>
 </footer>
-<script src="/static/js/app.js?v=1"></script>
+<script type="application/json" id="frete-tabela"><%- JSON.stringify(frete).replace(/</g, "\\u003c") %></script>
+<script src="/static/js/app.js?v=2"></script>
 </body>
 </html>

@@ -1,0 +1,10 @@
+<% const fr = frete; %>
+<div class="frete-calc" data-frete-calc>
+  <h3 style="font-size:18px;margin:0 0 4px">Calcular frete da medalha</h3>
+  <p class="dica" style="margin:0 0 10px">O frete não está incluso na inscrição. Veja quanto fica para o seu CEP.</p>
+  <div class="frete-linha">
+    <input inputmode="numeric" data-mask="cep" data-frete-cep placeholder="00000-000" aria-label="CEP para calcular o frete">
+    <button type="button" class="btn claro pq" data-frete-btn>Calcular</button>
+  </div>
+  <div class="frete-res" data-frete-res aria-live="polite"></div>
+</div>

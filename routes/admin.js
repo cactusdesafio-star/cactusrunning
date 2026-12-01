@@ -412,9 +412,21 @@ router.post('/mercadopago/desconectar', async (req, res) => {
   req.flash('ok', 'Conta do Mercado Pago desconectada. A plataforma voltou ao modo demonstração.');
   res.redirect('/admin/configuracoes');
 });
+router.post('/configuracoes/frete', async (req, res) => {
+  const b = req.body, faixas = {};
+  for (const [k] of u.FAIXAS_FRETE) {
+    const txt = String(b['valor_' + k] || '').trim();
+    faixas[k] = { valor: txt === '' ? null : u.parseReais(txt), prazo: String(b['prazo_' + k] || '').trim().slice(0, 40) };
+    if (txt !== '' && !(faixas[k].valor >= 0)) { req.flash('erro', 'Confira os valores do frete (ex.: 18,50).'); return res.redirect('/admin/configuracoes#frete'); }
+  }
+  const origem = String(b.origem || 'PE').trim().toUpperCase().slice(0, 2);
+  await setConfig('frete_tabela', JSON.stringify({ origem: u.REGIAO_UF[origem] ? origem : 'PE', faixas }));
+  req.flash('ok', 'Tabela de frete salva. O cálculo pelo CEP já usa os novos valores.');
+  res.redirect('/admin/configuracoes#frete');
+});
 router.post('/configuracoes/taxas', async (req, res) => {
-  const pix = Number(String(req.body.pix || '').replace(',', '.')), cartao = Number(String(req.body.cartao || '').replace(',', '.'));
-  if (pix >= 0 && pix < 20 && cartao >= 0 && cartao < 20) { await setConfig('taxa_mp_pix', pix); await setConfig('taxa_mp_cartao', cartao); req.flash('ok', 'Taxas do Mercado Pago atualizadas. Valem para as próximas inscrições.'); }
+  const pix = Number(String(req.body.pix || '').replace(',', '.'));
+  if (pix >= 0 && pix < 20) { await setConfig('taxa_mp_pix', pix); req.flash('ok', 'Taxas do Mercado Pago atualizadas. Valem para as próximas inscrições.'); }
   else req.flash('erro', 'Informe taxas válidas.');
   res.redirect('/admin/configuracoes');
 });

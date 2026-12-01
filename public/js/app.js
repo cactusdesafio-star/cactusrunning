@@ -25,10 +25,43 @@
         f.cidade.value = j.localidade || f.cidade.value;
         f.uf.value = j.uf || f.uf.value;
         if (aviso) aviso.textContent = 'Endereço encontrado. Confira e informe o número.';
+        if (window.mostrarFrete) window.mostrarFrete(j.uf, j.localidade, f.querySelector('[data-frete-endereco]'));
         f.numero.focus();
       } catch (_) { if (aviso) aviso.textContent = 'Não encontramos esse CEP. Preencha o endereço manualmente.'; }
     };
     cep.addEventListener('input', preencher);
+  });
+
+  // Frete da medalha: estimativa pela tabela da Cactus (região do CEP)
+  let FRETE = null;
+  try { FRETE = JSON.parse(document.getElementById('frete-tabela').textContent); } catch (_) { FRETE = null; }
+  const brl = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const NOMES = { mesmo_estado: 'mesmo estado', nordeste: 'Nordeste', norte: 'Norte', centro_oeste: 'Centro-Oeste', sudeste: 'Sudeste', sul: 'Sul' };
+  window.mostrarFrete = (uf, cidade, alvo) => {
+    if (!alvo || !FRETE) return;
+    uf = String(uf || '').toUpperCase();
+    const chave = uf === FRETE.origem && FRETE.faixas.mesmo_estado.valor != null ? 'mesmo_estado' : FRETE.regioes[uf];
+    const fx = chave && FRETE.faixas[chave];
+    const onde = `${cidade ? cidade + '/' : ''}${uf}`;
+    if (!fx || fx.valor == null) { alvo.innerHTML = `<b>Frete para ${onde}:</b> a combinar com a Cactus.`; alvo.hidden = false; return; }
+    alvo.innerHTML = `<b>Frete para ${onde}: ${fx.valor === 0 ? 'grátis' : brl(fx.valor)}</b>${fx.prazo ? ` · prazo ${fx.prazo}` : ''}<br><span class="dica" style="margin:0">Pago à parte, não incluso na inscrição.</span>`;
+    alvo.hidden = false;
+  };
+  document.querySelectorAll('[data-frete-calc]').forEach((box) => {
+    const inp = box.querySelector('[data-frete-cep]'), res = box.querySelector('[data-frete-res]');
+    const calc = async () => {
+      const d = inp.value.replace(/\D/g, '');
+      if (d.length !== 8) { res.textContent = 'Digite um CEP com 8 números.'; return; }
+      res.textContent = 'Calculando…';
+      try {
+        const j = await (await fetch(`https://viacep.com.br/ws/${d}/json/`)).json();
+        if (j.erro) throw new Error();
+        window.mostrarFrete(j.uf, j.localidade, res);
+      } catch (_) { res.textContent = 'Não encontramos esse CEP. Confira e tente de novo.'; }
+    };
+    box.querySelector('[data-frete-btn]').addEventListener('click', calc);
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); calc(); } });
+    inp.addEventListener('input', () => { if (inp.value.replace(/\D/g, '').length === 8) calc(); });
   });
 
   // Imagens: reduz no celular antes de enviar (comprovantes, capas, medalhas)

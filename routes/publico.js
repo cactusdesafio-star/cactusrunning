@@ -169,7 +169,7 @@ router.post('/desafio/:slug/inscrever', async (req, res, next) => {
     if (end.cep.length !== 8 || !end.rua || !end.numero || !end.bairro || !end.cidade || end.uf.length !== 2) return erroTela('Preencha o endereço completo para a entrega da medalha.');
 
     // 3. Valores conforme a forma de pagamento
-    const metodo = b.metodo === 'cartao' ? 'cartao' : 'pix';
+    const metodo = 'pix'; // pagamento somente via PIX
     const v = valores[metodo];
     const ex = await one('SELECT * FROM inscricoes WHERE desafio_id = ? AND atleta_id = ?', [desafio.id, atletaId]);
     if (ex && ex.status === 'pago') return res.redirect(`/desafio/${desafio.slug}`);
@@ -252,7 +252,7 @@ router.post('/pagamento/:id/trocar', precisaLogin, async (req, res, next) => {
     if (!insc || insc.status === 'pago') return res.redirect('/minha-conta');
     const desafio = await one('SELECT * FROM desafios WHERE id = ?', [insc.desafio_id]);
     if (!u.inscricoesAbertas(desafio)) { req.flash('erro', 'As inscrições deste desafio estão encerradas.'); return res.redirect('/minha-conta'); }
-    const metodo = req.body.metodo === 'cartao' ? 'cartao' : 'pix';
+    const metodo = 'pix'; // pagamento somente via PIX
     const v = (await precos()).calc(desafio.valor_centavos)[metodo];
     await run(`UPDATE inscricoes SET metodo = ?, valor_base = ?, taxa_plataforma = ?, taxa_mp = ?, total = ?, mp_payment_id = NULL, mp_preference_id = NULL, pix_qr = NULL, pix_copia = NULL WHERE id = ?`,
       [metodo, v.valor_base, v.taxa_plataforma, v.taxa_mp, v.total, insc.id]);

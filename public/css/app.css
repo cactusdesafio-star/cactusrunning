@@ -243,3 +243,9 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(182,229,31,.55);b
 @media (max-width:900px){.hero-foto{background-position:center top;background-size:100% auto;padding:min(78vw,340px) 0 56px}.hero-foto::after{background:linear-gradient(0deg,#0b1a0c calc(100% - min(98vw,420px)),rgba(11,26,12,.5) calc(100% - min(80vw,350px)),rgba(11,26,12,0) calc(100% - min(62vw,270px)))}}
 
 .aviso-frete{font-size:14px!important;color:rgba(243,246,236,.72)!important;margin:14px 0 0!important}
+.pix-unico{display:flex;align-items:center;gap:12px;border:2px solid var(--lima);background:#F6FBE6;border-radius:14px;padding:14px 16px}
+.pix-unico b{font-size:17px}.pix-unico span{color:var(--texto-2);font-size:14px}
+.frete-linha{display:flex;gap:8px}.frete-linha input{flex:1;min-width:0}
+.frete-res{margin-top:10px;font-size:15px}.frete-res:empty{display:none}
+.frete-endereco{margin:12px 0 0;padding:12px 14px;border-radius:12px;background:#F6FBE6;font-size:15px}
+.tabela-frete{width:100%;border-collapse:collapse;margin-top:6px}.tabela-frete th{text-align:left;font-size:13px;color:var(--texto-2);padding:6px 4px}.tabela-frete td{padding:4px}.tabela-frete td:first-child{font-weight:600;white-space:nowrap;padding-right:10px}.tabela-frete input{width:100%}

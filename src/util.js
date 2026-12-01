@@ -120,4 +120,20 @@ const STATUS_ENTREGA = {
   entregue: 'Medalha entregue',
 };
 
-module.exports = { MODALIDADES, modalidade, termo, nomeAtiv, livre, pctMeta, textoMeta, brl, parseReais, taxas, calcular, hojeISO, dataBR, dataHoraBR, diasEntre, somarDias, periodoDe, fase, inscricoesAbertas, km, slugify, soDigitos, cpfValido, formatarCpf, formatarFone, linkWhats, iniciais, nomeCurto, csv, STATUS_ENTREGA };
+// ---------- Frete da medalha (tabela por região, preenchida pela Cactus) ----------
+const FAIXAS_FRETE = [
+  ['mesmo_estado', 'Mesmo estado da Cactus'], ['nordeste', 'Nordeste'], ['norte', 'Norte'],
+  ['centro_oeste', 'Centro-Oeste'], ['sudeste', 'Sudeste'], ['sul', 'Sul'],
+];
+const REGIAO_UF = {};
+[['nordeste', 'AL BA CE MA PB PE PI RN SE'], ['norte', 'AC AM AP PA RO RR TO'], ['centro_oeste', 'DF GO MS MT'], ['sudeste', 'ES MG RJ SP'], ['sul', 'PR RS SC']]
+  .forEach(([r, ufs]) => ufs.split(' ').forEach((uf) => { REGIAO_UF[uf] = r; }));
+async function tabelaFrete() {
+  let t = {};
+  try { t = JSON.parse(await getConfig('frete_tabela', '{}')) || {}; } catch (_) { t = {}; }
+  const faixas = {};
+  FAIXAS_FRETE.forEach(([k]) => { const f = (t.faixas || {})[k] || {}; faixas[k] = { valor: Number.isInteger(f.valor) ? f.valor : null, prazo: f.prazo || '' }; });
+  return { origem: t.origem || 'PE', faixas, regioes: REGIAO_UF, ativo: Object.values(faixas).some((f) => f.valor != null) };
+}
+
+module.exports = { FAIXAS_FRETE, REGIAO_UF, tabelaFrete, MODALIDADES, modalidade, termo, nomeAtiv, livre, pctMeta, textoMeta, brl, parseReais, taxas, calcular, hojeISO, dataBR, dataHoraBR, diasEntre, somarDias, periodoDe, fase, inscricoesAbertas, km, slugify, soDigitos, cpfValido, formatarCpf, formatarFone, linkWhats, iniciais, nomeCurto, csv, STATUS_ENTREGA };
