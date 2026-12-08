@@ -181,6 +181,22 @@ router.get('/inscritos.csv', async (req, res, next) => {
     res.set('Content-Type', 'text/csv; charset=utf-8').set('Content-Disposition', 'attachment; filename="inscritos.csv"').send(u.csv(linhas));
   } catch (e) { next(e); }
 });
+// ---------- Conferir WhatsApp (pedido de entrada no grupo) ----------
+router.get('/conferir', async (req, res, next) => {
+  try {
+    const fone = u.soDigitos(req.query.fone || '');
+    let achados = null;
+    if (fone.length >= 8) {
+      // Compara os 8 últimos dígitos: ignora +55, DDD com 0 e o 9 extra do celular.
+      const fim = fone.slice(-8);
+      achados = await q(`SELECT i.id, i.status, i.pago_em, i.periodo_inicio, i.periodo_fim, at.nome, at.whatsapp, d.titulo, d.grupo_whatsapp
+        FROM inscricoes i JOIN atletas at ON at.id = i.atleta_id JOIN desafios d ON d.id = i.desafio_id
+        WHERE substr(at.whatsapp, -8) = ? ORDER BY (i.status = 'pago') DESC, i.id DESC`, [fim]);
+    }
+    render(res, 'conferir', { titulo: 'Conferir WhatsApp', fone: req.query.fone || '', achados });
+  } catch (e) { next(e); }
+});
+
 // ---------- Inscrição manual (feita pela organização) ----------
 router.get('/inscritos/nova', async (req, res, next) => {
   try {

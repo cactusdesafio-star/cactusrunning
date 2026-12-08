@@ -1,0 +1,30 @@
+<%- include('topo') %>
+<h1 style="margin-bottom:6px">Conferir WhatsApp</h1>
+<p class="dica" style="margin-top:0">Chegou um pedido para entrar no grupo? Cole o número da pessoa e veja se ela é inscrita e se já pagou.</p>
+<form class="card" method="get" action="/admin/conferir" style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end">
+  <div class="campo" style="flex:1 1 260px;margin:0"><label for="fone">Número do WhatsApp</label>
+    <input id="fone" name="fone" inputmode="tel" autofocus placeholder="Ex.: +55 81 99999-9999" value="<%= fone %>"></div>
+  <button class="btn lima">Conferir</button>
+</form>
+<% if (achados) { %>
+  <% const pagos = achados.filter(a => a.status === 'pago'); %>
+  <% if (!achados.length) { %>
+    <div class="conferir-res nao"><b>✖ Número não encontrado</b><span>Ninguém inscrito com esse WhatsApp. Pode recusar o pedido.</span></div>
+  <% } else if (pagos.length) { %>
+    <div class="conferir-res sim"><b>✔ Inscrito e pago — pode aprovar</b><span><%= pagos[0].nome %> · <%= u.formatarFone(pagos[0].whatsapp) %></span></div>
+  <% } else { %>
+    <div class="conferir-res pend"><b>⚠ Inscrito, mas ainda não pagou</b><span><%= achados[0].nome %> · aguarde o pagamento antes de aprovar.</span></div>
+  <% } %>
+  <% if (achados.length) { %>
+  <div class="card rolagem" style="padding:8px 16px;margin-top:14px"><table class="tabela">
+    <tr><th>Atleta</th><th>Desafio</th><th>Pagamento</th><th>Período</th></tr>
+    <% achados.forEach(a => { %><tr>
+      <td><a href="/admin/inscritos/<%= a.id %>"><b><%= a.nome %></b></a><div class="dica"><%= u.formatarFone(a.whatsapp) %></div></td>
+      <td><%= a.titulo %></td>
+      <td><span class="st <%= a.status === 'pago' ? 'enviada' : 'correndo' %>"><%= a.status === 'pago' ? 'Pago' : a.status === 'pendente' ? 'Pendente' : 'Cancelado' %></span></td>
+      <td><%= a.periodo_inicio ? `${u.dataBR(a.periodo_inicio)} a ${u.dataBR(a.periodo_fim)}` : '—' %></td>
+    </tr><% }) %>
+  </table></div>
+  <% } %>
+<% } %>
+<%- include('rodape') %>

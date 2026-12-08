@@ -58,24 +58,27 @@
     </div>
     <aside style="display:flex;flex-direction:column;gap:16px">
       <% if (inscrito && desafio.grupo_whatsapp) { %>
+        <%
+          const nomeAt = (atleta && atleta.nome) || '';
+          const msgCactus = `Vim pela plataforma da Cactus! ✅\nSou ${nomeAt}, inscrição #${insc.id} no desafio ${desafio.titulo} (pagamento confirmado). Vou pedir para entrar no grupo.`;
+          const zapCactus = marca.whatsapp ? u.linkWhats(marca.whatsapp, msgCactus) : null;
+        %>
         <div id="grupo-zap" class="card grupo-zap<%= query && query.inscrito ? ' destaque' : '' %>">
           <span class="grupo-zap-selo">Grupo do desafio</span>
           <h3>Entre no grupo do WhatsApp</h3>
-          <p>Avisos, dúvidas e a galera do <%= desafio.titulo %>. Ao entrar, mande esta mensagem:</p>
-          <div class="grupo-zap-msg"><b data-msg-grupo>Vim pela plataforma da Cactus</b><button type="button" class="btn claro pq" data-copiar-msg>Copiar</button></div>
-          <a class="btn cheio zap" href="<%= desafio.grupo_whatsapp %>" target="_blank" rel="noopener" data-entrar-grupo>Entrar no grupo</a>
-          <p class="dica" style="margin:8px 0 0">A mensagem já vai copiada: é só colar no grupo.</p>
+          <p>Avisos, dúvidas e a galera do <%= desafio.titulo %>.</p>
+          <% if (zapCactus) { %>
+            <ol class="grupo-zap-passos">
+              <li><b>Avise a Cactus</b> — abre o WhatsApp com a mensagem pronta (seu nome e inscrição). É só enviar.
+                <a class="btn claro cheio" href="<%= zapCactus %>" target="_blank" rel="noopener">1. Avisar a Cactus</a></li>
+              <li><b>Peça para entrar no grupo</b> — a Cactus confere seu número e libera.
+                <a class="btn cheio zap" href="<%= desafio.grupo_whatsapp %>" target="_blank" rel="noopener" data-entrar-grupo>2. Entrar no grupo</a></li>
+            </ol>
+          <% } else { %>
+            <a class="btn cheio zap" href="<%= desafio.grupo_whatsapp %>" target="_blank" rel="noopener" data-entrar-grupo>Entrar no grupo</a>
+          <% } %>
+          <p class="dica" style="margin:10px 0 0">Ao entrar, apresente-se no grupo: <b>“Vim pela plataforma da Cactus”</b>.</p>
         </div>
-        <script>
-          (function () {
-            const msg = 'Vim pela plataforma da Cactus';
-            const copiar = () => { try { navigator.clipboard && navigator.clipboard.writeText(msg); } catch (_) {} };
-            const b = document.querySelector('[data-copiar-msg]');
-            b && b.addEventListener('click', () => { copiar(); b.textContent = 'Copiada!'; setTimeout(() => (b.textContent = 'Copiar'), 1500); });
-            const e = document.querySelector('[data-entrar-grupo]');
-            e && e.addEventListener('click', copiar);
-          })();
-        </script>
       <% } %>
       <% if (inscrito) { %>
         <div class="card progresso">

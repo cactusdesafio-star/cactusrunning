@@ -287,3 +287,12 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(182,229,31,.55);b
 .grupo-zap-msg b{font-size:16px}
 .btn.zap{background:#25D366;color:#fff;border-color:#25D366}
 .btn.zap:hover{background:#1ebe5a}
+.grupo-zap-passos{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:14px}
+.grupo-zap-passos li{color:var(--texto-2);font-size:15px}
+.grupo-zap-passos li b{color:var(--texto)}
+.grupo-zap-passos .btn{margin-top:8px}
+.conferir-res{display:flex;flex-direction:column;gap:4px;margin-top:14px;padding:16px 18px;border-radius:14px;font-size:16px}
+.conferir-res b{font-size:18px}
+.conferir-res.sim{background:#e3f8ea;color:#0b5a2b}
+.conferir-res.nao{background:#fdeeee;color:#8c1d18}
+.conferir-res.pend{background:#fff4d6;color:#7a5200}
