@@ -276,3 +276,14 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(182,229,31,.55);b
 .som-botao.tocando .som-icone{-webkit-mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 9v6h4l5 4V5L8 9H4z'/%3E%3Cpath d='M16 8.5a4.5 4.5 0 010 7M18.5 6a8 8 0 010 12' stroke='black' stroke-width='2' fill='none'/%3E%3C/svg%3E");mask-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M4 9v6h4l5 4V5L8 9H4z'/%3E%3Cpath d='M16 8.5a4.5 4.5 0 010 7M18.5 6a8 8 0 010 12' stroke='black' stroke-width='2' fill='none'/%3E%3C/svg%3E")}
 .som-botao.tocando{background:#b5e61d;color:#0c1f14}
 @media (max-width:600px){.som-botao{right:12px;bottom:12px;padding:10px}.som-botao .som-texto{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}}
+
+/* Grupo do WhatsApp do desafio */
+.grupo-zap{border:2px solid #25D366}
+.grupo-zap.destaque{box-shadow:0 0 0 6px rgba(37,211,102,.18)}
+.grupo-zap h3{font-size:20px;margin:8px 0 6px}
+.grupo-zap p{margin:0 0 12px;color:var(--texto-2)}
+.grupo-zap-selo{display:inline-block;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#0b7a3b;background:#e3f8ea;padding:4px 10px;border-radius:999px}
+.grupo-zap-msg{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#f3f5ef;border-radius:12px;padding:10px 12px;margin-bottom:12px}
+.grupo-zap-msg b{font-size:16px}
+.btn.zap{background:#25D366;color:#fff;border-color:#25D366}
+.btn.zap:hover{background:#1ebe5a}

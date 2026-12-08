@@ -115,6 +115,7 @@ router.post(['/desafios/novo', '/desafios/:id/editar'], async (req, res, next) =
     meta_km: b.tipo === 'livre' ? 0 : Number(String(b.meta_km || '').replace(',', '.')), valor_centavos: u.parseReais(b.valor),
     insc_inicio: b.insc_inicio, insc_fim: b.insc_fim, duracao_dias: Math.round(Number(b.duracao_dias)),
     vagas: b.vagas ? Number(b.vagas) : null, publicado: b.publicado ? 1 : 0, slug: u.slugify(b.slug || b.titulo),
+    grupo_whatsapp: String(b.grupo_whatsapp || '').trim() || null,
   };
   const volta = (erro) => render(res.status(400), 'desafio-form', { titulo: id ? 'Editar desafio' : 'Novo desafio', d: { ...d, valor_txt: b.valor }, erro });
   try {
@@ -127,12 +128,13 @@ router.post(['/desafios/novo', '/desafios/:id/editar'], async (req, res, next) =
     // Datas gerais: do primeiro dia de inscrição até o último dia possível de quem se inscrever por último.
     d.data_inicio = d.insc_inicio;
     d.data_fim = u.somarDias(d.insc_fim, d.duracao_dias - 1);
+    if (d.grupo_whatsapp && !/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+/.test(d.grupo_whatsapp)) return volta('O link do grupo precisa ser um convite do WhatsApp (começa com https://chat.whatsapp.com/).');
     if (!d.slug) return volta('Endereço do desafio inválido.');
     const dup = await one('SELECT id FROM desafios WHERE slug = ? AND id != ?', [d.slug, id || 0]);
     if (dup) return volta('Já existe um desafio com esse endereço. Mude o nome ou o endereço.');
     if (b.capa) d.capa_id = (await salvarImagem(b.capa)) || d.capa_id;
     if (b.medalha) d.medalha_id = (await salvarImagem(b.medalha)) || d.medalha_id;
-    const campos = ['slug', 'titulo', 'chamada', 'descricao', 'regulamento', 'medalha_texto', 'meta_km', 'valor_centavos', 'insc_inicio', 'insc_fim', 'data_inicio', 'data_fim', 'duracao_dias', 'modalidade', 'vagas', 'capa_id', 'medalha_id', 'publicado'];
+    const campos = ['slug', 'titulo', 'chamada', 'descricao', 'regulamento', 'medalha_texto', 'meta_km', 'valor_centavos', 'insc_inicio', 'insc_fim', 'data_inicio', 'data_fim', 'duracao_dias', 'modalidade', 'vagas', 'capa_id', 'medalha_id', 'publicado', 'grupo_whatsapp'];
     const vals = campos.map((c) => (d[c] === undefined ? null : d[c]));
     if (id) {
       await run(`UPDATE desafios SET ${campos.map((c) => c + ' = ?').join(', ')} WHERE id = ?`, [...vals, id]);

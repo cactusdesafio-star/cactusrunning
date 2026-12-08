@@ -142,7 +142,7 @@ router.get('/desafio/:slug', async (req, res, next) => {
       titulo: desafio.titulo, desafio, aba, inscritos, insc, prog, atividades, rank, minhaPos, avisos,
       abertas: u.inscricoesAbertas(desafio) && !vagasEsgotadas, vagasEsgotadas,
       stravaOn: strava.disponivel(), stravaConectado: req.session.atletaId ? await strava.conectado(req.session.atletaId) : false,
-      hoje: u.hojeISO(),
+      hoje: u.hojeISO(), query: req.query,
     });
   } catch (e) { next(e); }
 });

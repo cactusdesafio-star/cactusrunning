@@ -27,7 +27,7 @@
         <% if (per && diasRest >= 0 && hoje >= per.inicio) { %><span><b><%= diasRest %></b><%= diasRest === 1 ? 'dia restante' : 'dias restantes' %></span><% } %>
       </div>
       <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap">
-        <% if (inscrito) { %><a class="btn lima" href="?aba=meus-km">+ Registrar km</a>
+        <% if (inscrito) { %><a class="btn lima" href="?aba=meus-km">+ Registrar km</a><% if (desafio.grupo_whatsapp) { %> <a class="btn zap" href="#grupo-zap">Grupo do WhatsApp</a><% } %>
         <% } else if (insc && insc.status === 'pendente') { %><a class="btn lima" href="/pagamento/<%= insc.id %>">Concluir pagamento</a>
         <% } else if (abertas) { %><a class="btn lima" href="/desafio/<%= desafio.slug %>/inscrever">Inscrever-se · <%= u.brl(desafio.valor_centavos) %></a>
         <% } else if (vagasEsgotadas) { %><span class="btn claro" aria-disabled="true">Vagas esgotadas</span><% } %>
@@ -57,6 +57,26 @@
       </div>
     </div>
     <aside style="display:flex;flex-direction:column;gap:16px">
+      <% if (inscrito && desafio.grupo_whatsapp) { %>
+        <div id="grupo-zap" class="card grupo-zap<%= query && query.inscrito ? ' destaque' : '' %>">
+          <span class="grupo-zap-selo">Grupo do desafio</span>
+          <h3>Entre no grupo do WhatsApp</h3>
+          <p>Avisos, dúvidas e a galera do <%= desafio.titulo %>. Ao entrar, mande esta mensagem:</p>
+          <div class="grupo-zap-msg"><b data-msg-grupo>Vim pela plataforma da Cactus</b><button type="button" class="btn claro pq" data-copiar-msg>Copiar</button></div>
+          <a class="btn cheio zap" href="<%= desafio.grupo_whatsapp %>" target="_blank" rel="noopener" data-entrar-grupo>Entrar no grupo</a>
+          <p class="dica" style="margin:8px 0 0">A mensagem já vai copiada: é só colar no grupo.</p>
+        </div>
+        <script>
+          (function () {
+            const msg = 'Vim pela plataforma da Cactus';
+            const copiar = () => { try { navigator.clipboard && navigator.clipboard.writeText(msg); } catch (_) {} };
+            const b = document.querySelector('[data-copiar-msg]');
+            b && b.addEventListener('click', () => { copiar(); b.textContent = 'Copiada!'; setTimeout(() => (b.textContent = 'Copiar'), 1500); });
+            const e = document.querySelector('[data-entrar-grupo]');
+            e && e.addEventListener('click', copiar);
+          })();
+        </script>
+      <% } %>
       <% if (inscrito) { %>
         <div class="card progresso">
           <span style="font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--apagado)">Seu progresso</span>
