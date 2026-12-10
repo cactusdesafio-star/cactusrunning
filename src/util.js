@@ -91,6 +91,10 @@ function cpfValido(cpf) {
   return true;
 }
 const EMAIL_PROVISORIO = '@a-completar.cactus';
+// Código que acompanha o link do comprovante (impede abrir comprovantes de outros pelo número)
+function codigoComprovante(id) {
+  return require('crypto').createHmac('sha256', process.env.SESSION_SECRET || 'troque-esta-chave-no-render').update('comprovante:' + id).digest('hex').slice(0, 10).toUpperCase();
+}
 const emailReal = (e) => (e && !String(e).endsWith(EMAIL_PROVISORIO) ? e : '');
 function formatarCpf(c) { if (!/^\d{11}$/.test(soDigitos(c)) || String(c).startsWith('L:')) return 'a completar'; c = soDigitos(c); return c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4'); }
 function formatarFone(f) {
@@ -138,4 +142,4 @@ async function tabelaFrete() {
   return { origem: t.origem || 'PE', faixas, regioes: REGIAO_UF, ativo: Object.values(faixas).some((f) => f.valor != null) };
 }
 
-module.exports = { EMAIL_PROVISORIO, emailReal, FAIXAS_FRETE, REGIAO_UF, tabelaFrete, MODALIDADES, modalidade, termo, nomeAtiv, livre, pctMeta, textoMeta, brl, parseReais, taxas, calcular, hojeISO, dataBR, dataHoraBR, diasEntre, somarDias, periodoDe, fase, inscricoesAbertas, km, slugify, soDigitos, cpfValido, formatarCpf, formatarFone, linkWhats, iniciais, nomeCurto, csv, STATUS_ENTREGA };
+module.exports = { codigoComprovante, EMAIL_PROVISORIO, emailReal, FAIXAS_FRETE, REGIAO_UF, tabelaFrete, MODALIDADES, modalidade, termo, nomeAtiv, livre, pctMeta, textoMeta, brl, parseReais, taxas, calcular, hojeISO, dataBR, dataHoraBR, diasEntre, somarDias, periodoDe, fase, inscricoesAbertas, km, slugify, soDigitos, cpfValido, formatarCpf, formatarFone, linkWhats, iniciais, nomeCurto, csv, STATUS_ENTREGA };

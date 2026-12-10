@@ -53,6 +53,17 @@ router.post('/completar-cadastro', precisaLogin, async (req, res, next) => {
     res.redirect('/minha-conta');
   } catch (e) { next(e); }
 });
+// Comprovante de inscrição: abre pelo link com código (o responsável recebe pelo WhatsApp)
+router.get('/comprovante/:id/:codigo', async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!id || String(req.params.codigo).toUpperCase() !== u.codigoComprovante(id)) return res.status(404).render('erro', { titulo: 'Comprovante não encontrado', msg: 'Esse link de comprovante não é válido.' });
+    const c = await one(`SELECT i.*, at.nome, at.cpf, at.whatsapp, d.titulo, d.slug, d.meta_km, d.duracao_dias, d.modalidade AS mod_desafio
+      FROM inscricoes i JOIN atletas at ON at.id = i.atleta_id JOIN desafios d ON d.id = i.desafio_id WHERE i.id = ?`, [id]);
+    if (!c || c.status !== 'pago') return res.status(404).render('erro', { titulo: 'Comprovante não disponível', msg: 'O comprovante aparece quando o pagamento é confirmado.' });
+    res.render('comprovante', { titulo: `Comprovante #${c.id}`, c, codigo: u.codigoComprovante(id) });
+  } catch (e) { next(e); }
+});
 const voltarSeguro = (v) => (typeof v === 'string' && v.startsWith('/') && !v.startsWith('//') ? v : '/minha-conta');
 
 async function desafioPorSlug(slug, admin) {
@@ -143,6 +154,7 @@ router.get('/desafio/:slug', async (req, res, next) => {
       abertas: u.inscricoesAbertas(desafio) && !vagasEsgotadas, vagasEsgotadas,
       stravaOn: strava.disponivel(), stravaConectado: req.session.atletaId ? await strava.conectado(req.session.atletaId) : false,
       hoje: u.hojeISO(), query: req.query,
+      comprovante: insc && insc.status === 'pago' ? `${(process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '')}/comprovante/${insc.id}/${u.codigoComprovante(insc.id)}` : null,
     });
   } catch (e) { next(e); }
 });

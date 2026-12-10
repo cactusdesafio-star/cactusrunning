@@ -57,6 +57,7 @@
           <button name="acao" value="confirmar" class="btn pq claro" onclick="return confirm('Confirmar o pagamento manualmente? Use só se o atleta pagou fora da plataforma.')">Confirmar pagamento</button>
           <button name="acao" value="cancelar" class="btn pq perigo">Cancelar</button>
         <% } else if (i.status === 'pago') { %>
+          <a class="btn pq claro" href="/comprovante/<%= i.id %>/<%= u.codigoComprovante(i.id) %>" target="_blank" rel="noopener">Ver comprovante</a>
           <button name="acao" value="reverter" class="btn pq claro" onclick="return confirm('Desfazer a confirmação? Use só se foi confirmado por engano. Não devolve dinheiro.')">Desfazer confirmação</button>
         <% } %>
         <button name="acao" value="senha" class="btn pq claro">Gerar senha e enviar login</button>

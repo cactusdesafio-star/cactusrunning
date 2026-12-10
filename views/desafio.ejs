@@ -27,7 +27,7 @@
         <% if (per && diasRest >= 0 && hoje >= per.inicio) { %><span><b><%= diasRest %></b><%= diasRest === 1 ? 'dia restante' : 'dias restantes' %></span><% } %>
       </div>
       <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap">
-        <% if (inscrito) { %><a class="btn lima" href="?aba=meus-km">+ Registrar km</a><% if (desafio.grupo_whatsapp) { %> <a class="btn zap" href="#grupo-zap">Grupo do WhatsApp</a><% } %>
+        <% if (inscrito) { %><a class="btn lima" href="?aba=meus-km">+ Registrar km</a><% if (comprovante && marca.whatsapp) { %> <a class="btn zap" href="#comprovante">Enviar comprovante</a><% } %>
         <% } else if (insc && insc.status === 'pendente') { %><a class="btn lima" href="/pagamento/<%= insc.id %>">Concluir pagamento</a>
         <% } else if (abertas) { %><a class="btn lima" href="/desafio/<%= desafio.slug %>/inscrever">Inscrever-se · <%= u.brl(desafio.valor_centavos) %></a>
         <% } else if (vagasEsgotadas) { %><span class="btn claro" aria-disabled="true">Vagas esgotadas</span><% } %>
@@ -57,27 +57,51 @@
       </div>
     </div>
     <aside style="display:flex;flex-direction:column;gap:16px">
-      <% if (inscrito && desafio.grupo_whatsapp) { %>
+      <% if (inscrito && comprovante) { %>
         <%
-          const nomeAt = (atleta && atleta.nome) || '';
-          const msgCactus = `Vim pela plataforma da Cactus! ✅\nSou ${nomeAt}, inscrição #${insc.id} no desafio ${desafio.titulo} (pagamento confirmado). Vou pedir para entrar no grupo.`;
-          const zapCactus = marca.whatsapp ? u.linkWhats(marca.whatsapp, msgCactus) : null;
+          const per = u.periodoDe(insc, desafio);
+          const msgComp = [
+            'Olá! Vim pela plataforma da Cactus ✅',
+            'Segue meu comprovante de inscrição:',
+            '',
+            `Atleta: ${(atleta && atleta.nome) || ''}`,
+            `Desafio: ${desafio.titulo}`,
+            `Inscrição: #${insc.id}`,
+            `Valor pago: ${u.brl(insc.total)}`,
+            insc.pago_em ? `Pago em: ${u.dataHoraBR(insc.pago_em)}` : null,
+            per ? `Período: ${u.dataBR(per.inicio)} a ${u.dataBR(per.fim)}` : null,
+            '',
+            `Comprovante: ${comprovante}`,
+          ].filter((l) => l !== null).join('\n');
+          const zapComp = marca.whatsapp ? u.linkWhats(marca.whatsapp, msgComp) : null;
         %>
-        <div id="grupo-zap" class="card grupo-zap<%= query && query.inscrito ? ' destaque' : '' %>">
-          <span class="grupo-zap-selo">Grupo do desafio</span>
-          <h3>Entre no grupo do WhatsApp</h3>
-          <p>Avisos, dúvidas e a galera do <%= desafio.titulo %>.</p>
-          <% if (zapCactus) { %>
-            <ol class="grupo-zap-passos">
-              <li><b>Avise a Cactus</b> — abre o WhatsApp com a mensagem pronta (seu nome e inscrição). É só enviar.
-                <a class="btn claro cheio" href="<%= zapCactus %>" target="_blank" rel="noopener">1. Avisar a Cactus</a></li>
-              <li><b>Peça para entrar no grupo</b> — a Cactus confere seu número e libera.
-                <a class="btn cheio zap" href="<%= desafio.grupo_whatsapp %>" target="_blank" rel="noopener" data-entrar-grupo>2. Entrar no grupo</a></li>
-            </ol>
-          <% } else { %>
-            <a class="btn cheio zap" href="<%= desafio.grupo_whatsapp %>" target="_blank" rel="noopener" data-entrar-grupo>Entrar no grupo</a>
+        <div id="comprovante" class="card grupo-zap<%= query && query.inscrito ? ' destaque' : '' %>">
+          <span class="grupo-zap-selo">Inscrição confirmada</span>
+          <h3>Envie seu comprovante para a Cactus</h3>
+          <p>Mande o comprovante da inscrição #<%= insc.id %> no WhatsApp do responsável. A mensagem já vai pronta: é só tocar em enviar.</p>
+          <% if (zapComp) { %>
+            <a class="btn cheio zap" href="<%= zapComp %>" target="_blank" rel="noopener" data-enviar-comp>Enviar comprovante no WhatsApp</a>
           <% } %>
-          <p class="dica" style="margin:10px 0 0">Ao entrar, apresente-se no grupo: <b>“Vim pela plataforma da Cactus”</b>.</p>
+          <a class="btn claro cheio" style="margin-top:10px" href="<%= comprovante %>" target="_blank" rel="noopener">Ver comprovante</a>
+          <% if (zapComp && query && query.inscrito) { %>
+            <p class="dica comp-auto" data-comp-auto hidden style="margin:10px 0 0">Abrindo o WhatsApp em <b data-seg>3</b>s… <button type="button" class="link-btn" data-cancelar>cancelar</button></p>
+            <script>
+              (function () {
+                const chave = 'cactus-comp-<%= insc.id %>';
+                let ss; try { ss = sessionStorage; } catch (_) {}
+                try { if (ss && ss.getItem(chave)) return; } catch (_) {}
+                const aviso = document.querySelector('[data-comp-auto]'), seg = document.querySelector('[data-seg]');
+                const destino = document.querySelector('[data-enviar-comp]').href;
+                let n = 3, cancelado = false; aviso.hidden = false;
+                document.querySelector('[data-cancelar]').addEventListener('click', () => { cancelado = true; aviso.hidden = true; });
+                const t = setInterval(() => {
+                  if (cancelado) return clearInterval(t);
+                  n -= 1; seg.textContent = n;
+                  if (n <= 0) { clearInterval(t); aviso.hidden = true; try { ss && ss.setItem(chave, '1'); } catch (_) {} location.href = destino; }
+                }, 1000);
+              })();
+            </script>
+          <% } %>
         </div>
       <% } %>
       <% if (inscrito) { %>

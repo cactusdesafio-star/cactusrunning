@@ -1,0 +1,33 @@
+<%- include('partials/head') %>
+<body class="pagina-comprovante">
+<main class="comp-wrap">
+  <article class="comp">
+    <header class="comp-topo">
+      <img src="/static/img/logo-cactus.png" alt="" width="56" height="56">
+      <div><b>Cactus Running</b><span>Desafios virtuais</span></div>
+      <span class="comp-ok">✔ Pago</span>
+    </header>
+    <h1>Comprovante de inscrição</h1>
+    <p class="comp-num">Inscrição <b>#<%= c.id %></b></p>
+    <dl class="comp-dados">
+      <div><dt>Atleta</dt><dd><%= c.nome %></dd></div>
+      <% const cpf = u.formatarCpf(c.cpf); %>
+      <div><dt>CPF</dt><dd><%= /^\d{3}\./.test(cpf) ? '***.' + cpf.slice(4, 11) + '-**' : cpf %></dd></div>
+      <div><dt>Desafio</dt><dd><%= c.titulo %></dd></div>
+      <div><dt>Meta</dt><dd><%= u.textoMeta ? u.textoMeta(c) : u.km(c.meta_km) + ' km' %></dd></div>
+      <% const per = u.periodoDe(c, c); %>
+      <% if (per) { %><div><dt>Período</dt><dd><%= u.dataBR(per.inicio) %> a <%= u.dataBR(per.fim) %></dd></div><% } %>
+      <div><dt>Valor pago</dt><dd><%= u.brl(c.total) %></dd></div>
+      <div><dt>Forma de pagamento</dt><dd><%= c.metodo === 'manual' ? 'Confirmado pela organização' : 'PIX' %></dd></div>
+      <% if (c.pago_em) { %><div><dt>Pago em</dt><dd><%= u.dataHoraBR(c.pago_em) %></dd></div><% } %>
+    </dl>
+    <p class="comp-cod">Código de verificação: <b><%= codigo %></b></p>
+    <p class="comp-rodape">Frete da medalha à parte, não incluso no valor da inscrição. Documento gerado pela plataforma da Cactus Running.</p>
+    <div class="comp-acoes">
+      <button type="button" class="btn lima" onclick="window.print()">Salvar em PDF / imprimir</button>
+      <a class="btn claro" href="/desafio/<%= c.slug %>">Ir para o desafio</a>
+    </div>
+  </article>
+</main>
+</body>
+</html>

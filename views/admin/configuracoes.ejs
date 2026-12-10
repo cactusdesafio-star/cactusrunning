@@ -23,6 +23,13 @@
       <p class="dica" style="margin-top:0">Taxa da plataforma: <b><%= (taxas.plataforma*100).toFixed(0) %>%</b> por inscrição (definida em contrato com a Impulso Esportivo).</p>
       <button class="btn claro">Salvar taxas</button>
     </form>
+    <form class="card" id="whatsapp" method="post" action="/admin/configuracoes/whatsapp">
+      <h2 style="font-size:20px;margin-bottom:8px">WhatsApp do responsável</h2>
+      <p class="dica" style="margin-top:0">Depois do pagamento, o atleta é levado para este WhatsApp com o comprovante da inscrição. É também o contato do rodapé do site.</p>
+      <div class="campo"><label for="zap-resp">Número com DDD</label><input id="zap-resp" name="whatsapp" inputmode="tel" data-mask="fone" required value="<%= zapResp ? u.formatarFone(zapResp) : '' %>" placeholder="(81) 99999-9999"></div>
+      <% if (zapResp) { %><p class="dica">Teste: <a href="<%= u.linkWhats(zapResp, 'Teste do WhatsApp do responsável da Cactus') %>" target="_blank" rel="noopener">abrir conversa com <%= u.formatarFone(zapResp) %></a></p><% } %>
+      <button class="btn lima">Salvar WhatsApp</button>
+    </form>
     <section class="card" id="musica">
       <h2 style="font-size:20px;margin-bottom:8px">Música do site</h2>
       <p class="dica" style="margin-top:0">Toca ao abrir o site. O atleta pode parar no botão de som (canto da tela), e o site lembra a escolha dele.</p>

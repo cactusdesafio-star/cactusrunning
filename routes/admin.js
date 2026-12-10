@@ -115,7 +115,7 @@ router.post(['/desafios/novo', '/desafios/:id/editar'], async (req, res, next) =
     meta_km: b.tipo === 'livre' ? 0 : Number(String(b.meta_km || '').replace(',', '.')), valor_centavos: u.parseReais(b.valor),
     insc_inicio: b.insc_inicio, insc_fim: b.insc_fim, duracao_dias: Math.round(Number(b.duracao_dias)),
     vagas: b.vagas ? Number(b.vagas) : null, publicado: b.publicado ? 1 : 0, slug: u.slugify(b.slug || b.titulo),
-    grupo_whatsapp: String(b.grupo_whatsapp || '').trim() || null,
+    grupo_whatsapp: null,
   };
   const volta = (erro) => render(res.status(400), 'desafio-form', { titulo: id ? 'Editar desafio' : 'Novo desafio', d: { ...d, valor_txt: b.valor }, erro });
   try {
@@ -541,7 +541,7 @@ router.post('/avisos/:id/excluir', async (req, res, next) => {
 router.get('/configuracoes', async (req, res, next) => {
   try {
     const admins = res.locals.admin.papel === 'master' ? await q('SELECT id, nome, email, papel, criado_em FROM admins ORDER BY papel DESC, id') : [];
-    render(res, 'configuracoes', { titulo: 'Configurações', mpConta: await mp.conta(), oauth: mp.oauthDisponivel(), taxas: await u.taxas(), admins, musica: { nome: await getConfig('musica_nome'), ativa: (await getConfig('musica_ativa')) === '1', versao: await getConfig('musica_versao') }, baseUrl: process.env.BASE_URL || '' });
+    render(res, 'configuracoes', { titulo: 'Configurações', mpConta: await mp.conta(), oauth: mp.oauthDisponivel(), taxas: await u.taxas(), admins, musica: { nome: await getConfig('musica_nome'), ativa: (await getConfig('musica_ativa')) === '1', versao: await getConfig('musica_versao') }, baseUrl: process.env.BASE_URL || '', zapResp: (await getConfig('whatsapp_responsavel')) || process.env.CACTUS_WHATSAPP || '' });
   } catch (e) { next(e); }
 });
 // ---------- Música de fundo do site ----------
@@ -585,6 +585,13 @@ router.post('/mercadopago/desconectar', async (req, res) => {
   await mp.desconectar();
   req.flash('ok', 'Conta do Mercado Pago desconectada. A plataforma voltou ao modo demonstração.');
   res.redirect('/admin/configuracoes');
+});
+router.post('/configuracoes/whatsapp', async (req, res) => {
+  const n = u.soDigitos(req.body.whatsapp);
+  if (n.length < 10 || n.length > 13) { req.flash('erro', 'WhatsApp inválido. Coloque com DDD, ex.: (81) 99999-9999.'); return res.redirect('/admin/configuracoes#whatsapp'); }
+  await setConfig('whatsapp_responsavel', n);
+  req.flash('ok', 'WhatsApp do responsável salvo. Os comprovantes vão para esse número.');
+  res.redirect('/admin/configuracoes#whatsapp');
 });
 router.post('/configuracoes/frete', async (req, res) => {
   const b = req.body, faixas = {};
