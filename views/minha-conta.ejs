@@ -21,7 +21,7 @@
             <p style="margin:8px 0 0"><span class="st pendente">Pagamento pendente</span></p>
           <% } %>
         </div>
-        <% if (i.status === 'pago') { %><a class="btn" href="<%= u.urlItem(i) %><%= u.ehTreino(i) ? '' : '?aba=meus-km' %>">Abrir</a>
+        <% if (i.status === 'pago') { %><% if (u.certificadoLiberado(i)) { %><a class="btn lima" href="<%= u.linkCertificado('', i.id) %>" target="_blank" rel="noopener">🏅 Certificado</a> <% } %><a class="btn" href="<%= u.urlItem(i) %><%= u.ehTreino(i) ? '' : '?aba=meus-km' %>">Abrir</a>
         <% } else { %><a class="btn lima" href="/pagamento/<%= i.id %>">Pagar</a><% } %>
       </div>
       <% }) %>

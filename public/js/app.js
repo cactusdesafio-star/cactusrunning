@@ -80,6 +80,7 @@
         c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
         destino.value = c.toDataURL('image/jpeg', 0.82);
         if (previa) { previa.src = destino.value; previa.hidden = false; }
+        destino.dispatchEvent(new Event('change'));
         URL.revokeObjectURL(img.src);
       };
       img.onerror = () => alert('Não foi possível ler essa imagem. Tente um print em JPG ou PNG.');

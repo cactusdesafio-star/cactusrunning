@@ -59,6 +59,10 @@
           <button name="acao" value="cancelar" class="btn pq perigo">Cancelar</button>
         <% } else if (i.status === 'pago') { %>
           <a class="btn pq claro" href="/comprovante/<%= i.id %>/<%= u.codigoComprovante(i.id) %>" target="_blank" rel="noopener">Ver comprovante</a>
+          <% if (u.certificadoLiberado(i)) { const linkCert = u.linkCertificado(siteUrl, i.id); %>
+          <a class="btn pq lima" href="<%= linkCert %>" target="_blank" rel="noopener">🏅 Ver certificado</a>
+          <% if (i.whatsapp) { %><a class="btn pq claro" href="<%= u.linkWhats(i.whatsapp, `Parabéns, ${i.nome.split(' ')[0]}! 🌵🏅 Seu certificado ${u.ehTreino(i) ? 'do treino' : 'do desafio'} ${i.titulo} está pronto:\n${linkCert}`) %>" target="_blank" rel="noopener">Enviar certificado no WhatsApp</a><% } %>
+          <% } %>
           <button name="acao" value="reverter" class="btn pq claro" onclick="return confirm('Desfazer a confirmação? Use só se foi confirmado por engano. Não devolve dinheiro.')">Desfazer confirmação</button>
         <% } %>
         <button name="acao" value="senha" class="btn pq claro">Gerar senha e enviar login</button>

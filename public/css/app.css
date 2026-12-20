@@ -326,3 +326,16 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(182,229,31,.55);b
 .local-treino .btn{display:inline-flex}
 .capa-data{display:flex;align-items:center;justify-content:center;min-height:220px;background:linear-gradient(135deg,#132b18,#244a2b)}
 .capa-data .tcard-data b{font-size:96px}
+/* Certificado */
+.pagina-certificado{background:#0f2414;min-height:100vh}
+.cert-wrap{max-width:560px;margin:0 auto;padding:22px 16px 40px}
+.cert-topo{display:flex;gap:12px;align-items:center;color:#fff;margin-bottom:16px}
+.cert-topo b{display:block;font-size:20px}.cert-topo span{font-size:14px;color:#cfe3c4}
+.cert-quadro{position:relative;background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.35);min-height:300px}
+.cert-quadro canvas{display:block;width:100%;height:auto}
+.cert-carregando{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;margin:0;color:#555}
+.cert-acoes{display:grid;gap:10px;margin-top:16px}
+.pagina-certificado .dica{color:#cfe3c4}
+.cert-card{border:2px solid var(--lima);background:#F6FBE6}
+.cert-card h3{margin:0 0 6px}.cert-card p{margin:0 0 12px;color:var(--texto-2)}
+.cert-previa{max-width:260px;border-radius:12px;border:1px solid var(--linha);display:block;margin-top:10px}

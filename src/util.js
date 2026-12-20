@@ -110,6 +110,16 @@ const EMAIL_PROVISORIO = '@a-completar.cactus';
 function codigoComprovante(id) {
   return require('crypto').createHmac('sha256', process.env.SESSION_SECRET || 'troque-esta-chave-no-render').update('comprovante:' + id).digest('hex').slice(0, 10).toUpperCase();
 }
+function codigoCertificado(id) {
+  return require('crypto').createHmac('sha256', process.env.SESSION_SECRET || 'troque-esta-chave-no-render').update('certificado:' + id).digest('hex').slice(0, 10).toUpperCase();
+}
+// Certificado: desafio concluído (meta batida / KM livre com corrida) ou treino depois do dia marcado.
+function certificadoLiberado(i) {
+  if (!i || i.status !== 'pago') return false;
+  if (ehTreino(i)) return Boolean(i.treino_data) && i.treino_data <= hojeISO();
+  return Boolean(i.concluido_em) || Boolean(i.entrega_status && i.entrega_status !== 'correndo');
+}
+const linkCertificado = (base, id) => `${String(base || '').replace(/\/$/, '')}/certificado/${id}/${codigoCertificado(id)}`;
 const emailReal = (e) => (e && !String(e).endsWith(EMAIL_PROVISORIO) ? e : '');
 function formatarCpf(c) { if (!/^\d{11}$/.test(soDigitos(c)) || String(c).startsWith('L:')) return 'a completar'; c = soDigitos(c); return c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4'); }
 function formatarFone(f) {
@@ -157,4 +167,4 @@ async function tabelaFrete() {
   return { origem: t.origem || 'PE', faixas, regioes: REGIAO_UF, ativo: Object.values(faixas).some((f) => f.valor != null) };
 }
 
-module.exports = { calcularInscricao, pctServico, taxaServicoInsc, ehTreino, urlItem, codigoComprovante, EMAIL_PROVISORIO, emailReal, FAIXAS_FRETE, REGIAO_UF, tabelaFrete, MODALIDADES, modalidade, termo, nomeAtiv, livre, pctMeta, textoMeta, brl, parseReais, taxas, calcular, hojeISO, dataBR, dataHoraBR, diasEntre, somarDias, periodoDe, fase, inscricoesAbertas, km, slugify, soDigitos, cpfValido, formatarCpf, formatarFone, linkWhats, iniciais, nomeCurto, csv, STATUS_ENTREGA };
+module.exports = { calcularInscricao, pctServico, taxaServicoInsc, ehTreino, urlItem, codigoComprovante, codigoCertificado, certificadoLiberado, linkCertificado, EMAIL_PROVISORIO, emailReal, FAIXAS_FRETE, REGIAO_UF, tabelaFrete, MODALIDADES, modalidade, termo, nomeAtiv, livre, pctMeta, textoMeta, brl, parseReais, taxas, calcular, hojeISO, dataBR, dataHoraBR, diasEntre, somarDias, periodoDe, fase, inscricoesAbertas, km, slugify, soDigitos, cpfValido, formatarCpf, formatarFone, linkWhats, iniciais, nomeCurto, csv, STATUS_ENTREGA };

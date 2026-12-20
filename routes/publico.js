@@ -53,6 +53,21 @@ router.post('/completar-cadastro', precisaLogin, async (req, res, next) => {
     res.redirect('/minha-conta');
   } catch (e) { next(e); }
 });
+// Certificado de conclusão (desafio) ou participação (treino), com o nome do inscrito
+router.get('/certificado/:id/:codigo', async (req, res, next) => {
+  try {
+    const id = Number(req.params.id);
+    if (!id || String(req.params.codigo).toUpperCase() !== u.codigoCertificado(id)) return res.status(404).render('erro', { titulo: 'Certificado não encontrado', msg: 'Esse link de certificado não é válido.' });
+    const c = await one(`SELECT i.*, at.nome, d.titulo, d.slug, d.meta_km, d.categoria, d.treino_data, d.treino_hora, d.local_nome, d.medalha_id, d.cert_arte_id, d.cert_y, d.cert_cor
+      FROM inscricoes i JOIN atletas at ON at.id = i.atleta_id JOIN desafios d ON d.id = i.desafio_id WHERE i.id = ?`, [id]);
+    if (!c || c.status !== 'pago') return res.status(404).render('erro', { titulo: 'Certificado não disponível', msg: 'Essa inscrição não está confirmada.' });
+    if (!u.certificadoLiberado(c)) {
+      return res.status(403).render('erro', { titulo: 'Certificado ainda não liberado', msg: u.ehTreino(c) ? `O certificado do treino fica disponível a partir do dia ${u.dataBR(c.treino_data)}.` : 'O certificado fica disponível assim que você concluir o desafio.' });
+    }
+    const prog = u.ehTreino(c) ? null : await regras.progresso(c.id);
+    res.render('certificado', { titulo: `Certificado · ${c.titulo}`, c, prog, link: u.linkCertificado(`${req.protocol}://${req.get('host')}`, c.id) });
+  } catch (e) { next(e); }
+});
 // Comprovante de inscrição: abre pelo link com código (o responsável recebe pelo WhatsApp)
 router.get('/comprovante/:id/:codigo', async (req, res, next) => {
   try {
@@ -157,6 +172,7 @@ router.get(['/desafio/:slug', '/treino/:slug'], async (req, res, next) => {
       abertas: u.inscricoesAbertas(desafio) && !vagasEsgotadas, vagasEsgotadas,
       stravaOn: strava.disponivel(), stravaConectado: req.session.atletaId ? await strava.conectado(req.session.atletaId) : false,
       hoje: u.hojeISO(), query: req.query,
+      certificado: insc && u.certificadoLiberado({ ...insc, categoria: desafio.categoria, treino_data: desafio.treino_data }) ? u.linkCertificado(process.env.BASE_URL || `${req.protocol}://${req.get('host')}`, insc.id) : null,
       comprovante: insc && insc.status === 'pago' ? `${(process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '')}/comprovante/${insc.id}/${u.codigoComprovante(insc.id)}` : null,
     });
   } catch (e) { next(e); }
@@ -223,7 +239,7 @@ router.post(['/desafio/:slug/inscrever', '/treino/:slug/inscrever'], async (req,
     if (!u.ehTreino(desafio) && (end.cep.length !== 8 || !end.rua || !end.numero || !end.bairro || !end.cidade || end.uf.length !== 2)) return erroTela('Preencha o endereço completo para a entrega da medalha.');
 
     // 3. Valores conforme a forma de pagamento
-    const metodo = 'pix'; // pagamento somente via PIX
+    const metodo = b.metodo === 'cartao' ? 'cartao' : 'pix';
     const v = valores[metodo];
     const ex = await one('SELECT * FROM inscricoes WHERE desafio_id = ? AND atleta_id = ?', [desafio.id, atletaId]);
     if (ex && ex.status === 'pago') return res.redirect(`/desafio/${desafio.slug}`);
@@ -306,7 +322,7 @@ router.post('/pagamento/:id/trocar', precisaLogin, async (req, res, next) => {
     if (!insc || insc.status === 'pago') return res.redirect('/minha-conta');
     const desafio = await one('SELECT * FROM desafios WHERE id = ?', [insc.desafio_id]);
     if (!u.inscricoesAbertas(desafio)) { req.flash('erro', 'As inscrições deste desafio estão encerradas.'); return res.redirect('/minha-conta'); }
-    const metodo = 'pix'; // pagamento somente via PIX
+    const metodo = req.body.metodo === 'cartao' ? 'cartao' : 'pix';
     const v = (await precos()).calc(desafio)[metodo];
     await run(`UPDATE inscricoes SET metodo = ?, valor_base = ?, taxa_plataforma = ?, taxa_org = ?, taxa_mp = ?, total = ?, mp_payment_id = NULL, mp_preference_id = NULL, pix_qr = NULL, pix_copia = NULL WHERE id = ?`,
       [metodo, v.valor_base, v.taxa_plataforma, v.taxa_org, v.taxa_mp, v.total, insc.id]);

@@ -2,8 +2,8 @@
 <main class="wrap"><div class="card pag">
   <span class="st pendente">Aguardando pagamento</span>
   <h1 style="font-size:30px;font-weight:900;margin:10px 0 4px"><%= insc.titulo %></h1>
-  <p style="color:var(--texto-2);margin:0 0 16px">Inscrição #<%= insc.id %> · PIX</p>
-  <% if (demo) { %><div class="flash info" style="margin-top:0">Modo demonstração: a conta do Mercado Pago da Cactus ainda não foi conectada. Este PIX é fictício e se confirma sozinho em alguns segundos.</div><% } %>
+  <p style="color:var(--texto-2);margin:0 0 16px">Inscrição #<%= insc.id %> · <%= insc.metodo === 'cartao' ? 'Cartão de crédito' : 'PIX' %></p>
+  <% if (demo) { %><div class="flash info" style="margin-top:0">Modo demonstração: a conta do Mercado Pago da Cactus ainda não foi conectada. Este pagamento é fictício e se confirma sozinho em alguns segundos.</div><% } %>
 
   <% if (insc.metodo === 'pix' && insc.pix_qr) { %>
     <p style="text-align:center;font-weight:600;margin:6px 0 0">Escaneie o QR Code no app do seu banco</p>
@@ -11,6 +11,10 @@
     <div class="copia"><input id="pixcopia" readonly value="<%= insc.pix_copia %>" aria-label="Código PIX copia e cola"><button type="button" class="btn pq" data-copiar="pixcopia">Copiar</button></div>
     <p class="dica" style="text-align:center">Assim que o pagamento cair, esta página libera sua inscrição sozinha.</p>
     <div data-polling="/pagamento/<%= insc.id %>/status" data-destino="/desafio/<%= insc.slug %>?inscrito=1"></div>
+  <% } else if (insc.metodo === 'cartao') { %>
+    <p style="text-align:center;margin:6px 0 12px">O pagamento com cartão é feito na página segura do Mercado Pago.</p>
+    <form method="post" action="/pagamento/<%= insc.id %>/trocar"><input type="hidden" name="metodo" value="cartao"><button class="btn lima cheio">Pagar <%= u.brl(insc.total) %> no cartão</button></form>
+    <% if (demo && insc.mp_preference_id) { %><div data-polling="/pagamento/<%= insc.id %>/status" data-destino="/desafio/<%= insc.slug %>?inscrito=1"></div><% } %>
   <% } else { %>
     <form method="post" action="/pagamento/<%= insc.id %>/trocar"><input type="hidden" name="metodo" value="pix"><button class="btn lima cheio">Gerar PIX</button></form>
   <% } %>
@@ -21,7 +25,9 @@
   </table>
 
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:20px">
-    <form method="post" action="/pagamento/<%= insc.id %>/trocar" style="flex:1"><input type="hidden" name="metodo" value="pix"><button class="btn claro cheio">Gerar novo PIX</button></form>
+    <% if (insc.metodo === 'cartao') { %><form method="post" action="/pagamento/<%= insc.id %>/trocar" style="flex:1"><input type="hidden" name="metodo" value="pix"><button class="btn claro cheio">Pagar com PIX</button></form>
+    <% } else { %><form method="post" action="/pagamento/<%= insc.id %>/trocar" style="flex:1"><input type="hidden" name="metodo" value="pix"><button class="btn claro cheio">Gerar novo PIX</button></form>
+    <form method="post" action="/pagamento/<%= insc.id %>/trocar" style="flex:1"><input type="hidden" name="metodo" value="cartao"><button class="btn claro cheio">Pagar com cartão</button></form><% } %>
     <form method="post" action="/pagamento/<%= insc.id %>/cancelar" data-confirmar="Cancelar esta inscrição pendente?"><button class="btn perigo">Cancelar</button></form>
   </div>
 </div></main>

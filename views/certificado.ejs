@@ -1,0 +1,56 @@
+<%- include('partials/head') %>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,400;1,700&display=swap" rel="stylesheet">
+<body class="pagina-certificado">
+<%
+  const treino = u.ehTreino(c);
+  const kmFeitos = prog && prog.km ? u.km(prog.km) : null;
+  const cfg = {
+    nome: c.nome, titulo: c.titulo, tipo: treino ? 'treino' : 'desafio',
+    detalhe: treino ? c.local_nome : (u.livre(c) ? 'KM Livre' : `${u.km(c.meta_km)} km`),
+    km: kmFeitos,
+    data: treino ? `Treino realizado em ${u.dataBR(c.treino_data)}` : (c.concluido_em ? `Concluído em ${u.dataBR(String(c.concluido_em).slice(0, 10))}` : ''),
+    arte: c.cert_arte_id ? `/midia/${c.cert_arte_id}` : null,
+    y: (Number(c.cert_y) || 53) / 100, cor: c.cert_cor || '#123b1c',
+    medalha: c.medalha_id ? `/midia/${c.medalha_id}` : null,
+    logo: '/static/img/logo-cactus.png',
+  };
+  const arquivo = `certificado-${u.slugify(c.nome)}-${c.slug}.png`;
+  const msg = `Concluí ${treino ? 'o treino' : 'o desafio'} ${c.titulo} com a Cactus Running! 🌵🏅\n${link}`;
+%>
+<main class="cert-wrap">
+  <header class="cert-topo">
+    <img src="/static/img/logo-cactus.png" alt="" width="44" height="44">
+    <div><b>Parabéns, <%= u.nomeCurto ? u.nomeCurto(c.nome) : c.nome.split(' ')[0] %>!</b><span>Seu certificado <%= treino ? 'do treino' : 'do desafio' %> <%= c.titulo %></span></div>
+  </header>
+  <div class="cert-quadro"><canvas id="cert" aria-label="Certificado de <%= c.nome %>"></canvas><p class="cert-carregando" id="cert-msg">Gerando seu certificado…</p></div>
+  <div class="cert-acoes">
+    <button class="btn lima cheio" id="cert-baixar" disabled>Baixar certificado</button>
+    <button class="btn claro cheio" id="cert-compartilhar" hidden>Compartilhar</button>
+    <a class="btn claro cheio" href="https://wa.me/?text=<%= encodeURIComponent(msg) %>" target="_blank" rel="noopener">Enviar no WhatsApp</a>
+  </div>
+  <p class="dica" style="text-align:center">Guarde a imagem e poste nos Stories marcando a <b>@cactusrunning_br</b>.</p>
+</main>
+<script src="/static/js/certificado.js?v=1"></script>
+<script>
+(async function () {
+  const cfg = <%- JSON.stringify(cfg).replace(/</g, '\\u003c') %>;
+  const cv = document.getElementById('cert');
+  await window.desenharCertificado(cv, cfg);
+  document.getElementById('cert-msg').remove();
+  const baixar = document.getElementById('cert-baixar'), comp = document.getElementById('cert-compartilhar');
+  const blob = () => new Promise((ok) => cv.toBlob(ok, 'image/png'));
+  baixar.disabled = false;
+  baixar.addEventListener('click', async () => {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(await blob()); a.download = <%- JSON.stringify(arquivo) %>; document.body.appendChild(a); a.click(); a.remove();
+  });
+  try {
+    const f = new File([await blob()], <%- JSON.stringify(arquivo) %>, { type: 'image/png' });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) {
+      comp.hidden = false;
+      comp.addEventListener('click', () => navigator.share({ files: [f], title: 'Meu certificado Cactus Running' }).catch(() => {}));
+    }
+  } catch (_) {}
+})();
+</script>
+</body>
+</html>

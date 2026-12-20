@@ -82,9 +82,41 @@
         <% if (d.medalha_id) { %><img src="/midia/<%= d.medalha_id %>" alt="Medalha atual" style="max-height:180px;border-radius:12px;margin-bottom:8px"><% } %>
         <input id="medf" type="file" accept="image/*" data-destino="medalha" data-previa="medprev" data-max="1400"><input type="hidden" name="medalha" id="medalha"><img id="medprev" alt="Prévia" hidden style="max-height:180px;border-radius:12px;margin-top:8px"></div><% } %>
     </section>
+    <section class="card">
+      <h3 style="margin:0 0 6px">Certificado</h3>
+      <p class="dica" style="margin-top:0">Liberado para cada inscrito <%= treino ? 'a partir do dia do treino' : 'quando concluir o desafio' %>, com o <b>nome dele</b> escrito automaticamente. Envie a arte com o espaço do nome em branco; sem arte, usamos o modelo padrão da Cactus.</p>
+      <div class="campo"><label for="certf">Arte do certificado <span style="font-weight:400">(opcional)</span></label>
+        <input id="certf" type="file" accept="image/*" data-destino="cert_arte" data-max="1800"><input type="hidden" name="cert_arte" id="cert_arte">
+        <% if (d.cert_arte_id) { %><label style="display:flex;gap:8px;align-items:center;font-size:15px;margin-top:8px"><input type="checkbox" name="cert_remover" value="1" id="cert_remover" style="width:18px;min-height:18px"> Remover arte e usar o modelo padrão</label><% } %>
+      </div>
+      <div class="grade2" id="cert-ajustes">
+        <div class="campo"><label for="cert_y">Altura do nome (%)</label><input id="cert_y" name="cert_y" type="number" min="5" max="95" step="0.5" value="<%= d.cert_y || 53 %>"></div>
+        <div class="campo"><label for="cert_cor">Cor do nome</label><input id="cert_cor" name="cert_cor" type="color" value="<%= d.cert_cor || '#123b1c' %>" style="min-height:48px;padding:4px"></div>
+      </div>
+      <p class="dica" style="margin:0">Prévia com um nome de exemplo. Ajuste a altura até o nome ficar em cima da linha.</p>
+      <canvas id="cert-previa" class="cert-previa"></canvas>
+    </section>
     <button class="btn lima cheio">Salvar <%= nomeItem %></button>
   </aside>
 </form>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,400;1,700&display=swap" rel="stylesheet">
+<script src="/static/js/certificado.js?v=1"></script>
+<script>
+(function () {
+  const cv = document.getElementById('cert-previa'); if (!cv) return;
+  const arteNova = document.getElementById('cert_arte'), y = document.getElementById('cert_y'), cor = document.getElementById('cert_cor'), rem = document.getElementById('cert_remover');
+  const arteAtual = <%- JSON.stringify(d.cert_arte_id ? `/midia/${d.cert_arte_id}` : null) %>;
+  const medalha = <%- JSON.stringify(d.medalha_id ? `/midia/${d.medalha_id}` : null) %>;
+  const tit = document.getElementById('titulo');
+  let fila = Promise.resolve();
+  const desenhar = () => { fila = fila.then(() => window.desenharCertificado(cv, {
+    nome: 'Maria da Silva Santos', titulo: tit.value || 'Nome do evento', tipo: <%- JSON.stringify(treino ? 'treino' : 'desafio') %>, detalhe: '', data: '',
+    arte: arteNova.value || (rem && rem.checked ? null : arteAtual), y: Number(y.value || 53) / 100, cor: cor.value, medalha, logo: '/static/img/logo-cactus.png',
+  })); };
+  [arteNova, y, cor, rem, tit].forEach((el) => el && el.addEventListener(el === y || el === tit ? 'input' : 'change', desenhar));
+  desenhar();
+})();
+</script>
 <script>
 (function () {
   const v = document.getElementById('valor'), t = document.getElementById('taxa_servico_pct'), o = document.getElementById('taxa_org_pct'), out = document.getElementById('taxa-previa');

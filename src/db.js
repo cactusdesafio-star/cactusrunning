@@ -77,6 +77,10 @@ async function migrar() {
     await db.execute('ALTER TABLE desafios ADD COLUMN taxa_servico_pct REAL');
     await db.execute('UPDATE desafios SET taxa_servico_pct = ? WHERE taxa_servico_pct IS NULL', [Number(process.env.TAXA_PLATAFORMA || '5')]);
   }
+  // Certificado: arte própria (opcional), altura e cor do nome
+  if (!colsD2.includes('cert_arte_id')) await db.execute('ALTER TABLE desafios ADD COLUMN cert_arte_id INTEGER');
+  if (!colsD2.includes('cert_y')) await db.execute('ALTER TABLE desafios ADD COLUMN cert_y REAL NOT NULL DEFAULT 53');
+  if (!colsD2.includes('cert_cor')) await db.execute("ALTER TABLE desafios ADD COLUMN cert_cor TEXT NOT NULL DEFAULT '#123b1c'");
   // Parte da taxa de serviço que fica com a organizadora
   if (!colsD2.includes('taxa_org_pct')) await db.execute('ALTER TABLE desafios ADD COLUMN taxa_org_pct REAL NOT NULL DEFAULT 0');
   const colsI2 = (await db.execute('PRAGMA table_info(inscricoes)')).rows.map((r) => r.name);

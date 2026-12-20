@@ -51,6 +51,7 @@
       <% } %>
     </div>
     <aside style="display:flex;flex-direction:column;gap:20px">
+      <% if (certificado) { %><div class="card cert-card"><span class="grupo-zap-selo">🏅 Certificado liberado</span><h3>Seu certificado está pronto!</h3><p>Com o seu nome, pronto para baixar e postar.</p><a class="btn lima cheio" href="<%= certificado %>" target="_blank" rel="noopener">Ver meu certificado</a></div><% } %>
       <% if (inscrito && comprovante) { %><%- include('partials/comprovante-card') %><% } %>
       <div class="card">
         <table class="resumo">

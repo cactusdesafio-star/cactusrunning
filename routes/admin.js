@@ -122,6 +122,8 @@ router.post(['/desafios/novo', '/desafios/:id/editar'], async (req, res, next) =
     grupo_whatsapp: null,
     categoria: (atual && atual.categoria) || (b.categoria === 'treino' ? 'treino' : 'desafio'),
     taxa_servico_pct: Number(String(b.taxa_servico_pct ?? '').replace(',', '.')),
+    cert_y: Math.min(95, Math.max(5, Number(String(b.cert_y || '53').replace(',', '.')) || 53)),
+    cert_cor: /^#[0-9a-fA-F]{6}$/.test(String(b.cert_cor || '')) ? b.cert_cor : '#123b1c',
     taxa_org_pct: String(b.taxa_org_pct ?? '').trim() === '' ? 0 : Number(String(b.taxa_org_pct).replace(',', '.')),
     treino_data: b.treino_data || null, treino_hora: String(b.treino_hora || '').trim() || null,
     local_nome: String(b.local_nome || '').trim() || null, local_endereco: String(b.local_endereco || '').trim() || null,
@@ -157,8 +159,10 @@ router.post(['/desafios/novo', '/desafios/:id/editar'], async (req, res, next) =
     const dup = await one('SELECT id FROM desafios WHERE slug = ? AND id != ?', [d.slug, id || 0]);
     if (dup) return volta('Já existe um desafio com esse endereço. Mude o nome ou o endereço.');
     if (b.capa) d.capa_id = (await salvarImagem(b.capa)) || d.capa_id;
+    if (b.cert_arte) d.cert_arte_id = (await salvarImagem(b.cert_arte)) || d.cert_arte_id;
+    else if (b.cert_remover) d.cert_arte_id = null;
     if (b.medalha) d.medalha_id = (await salvarImagem(b.medalha)) || d.medalha_id;
-    const campos = ['slug', 'titulo', 'chamada', 'descricao', 'regulamento', 'medalha_texto', 'meta_km', 'valor_centavos', 'insc_inicio', 'insc_fim', 'data_inicio', 'data_fim', 'duracao_dias', 'modalidade', 'vagas', 'capa_id', 'medalha_id', 'publicado', 'grupo_whatsapp', 'categoria', 'taxa_servico_pct', 'taxa_org_pct', 'treino_data', 'treino_hora', 'local_nome', 'local_endereco', 'local_mapa'];
+    const campos = ['slug', 'titulo', 'chamada', 'descricao', 'regulamento', 'medalha_texto', 'meta_km', 'valor_centavos', 'insc_inicio', 'insc_fim', 'data_inicio', 'data_fim', 'duracao_dias', 'modalidade', 'vagas', 'capa_id', 'medalha_id', 'publicado', 'grupo_whatsapp', 'categoria', 'taxa_servico_pct', 'taxa_org_pct', 'cert_arte_id', 'cert_y', 'cert_cor', 'treino_data', 'treino_hora', 'local_nome', 'local_endereco', 'local_mapa'];
     const vals = campos.map((c) => (d[c] === undefined ? null : d[c]));
     if (id) {
       await run(`UPDATE desafios SET ${campos.map((c) => c + ' = ?').join(', ')} WHERE id = ?`, [...vals, id]);
@@ -346,7 +350,7 @@ router.get('/ranking', async (req, res, next) => {
 
 router.get('/inscritos/:id', async (req, res, next) => {
   try {
-    const i = await one(`SELECT i.*, at.nome, at.cpf, at.email, at.whatsapp, d.titulo, d.slug, d.meta_km, d.modalidade, COALESCE(i.periodo_inicio, d.data_inicio) AS data_inicio, COALESCE(i.periodo_fim, d.data_fim) AS data_fim FROM inscricoes i JOIN atletas at ON at.id = i.atleta_id JOIN desafios d ON d.id = i.desafio_id WHERE i.id = ?`, [Number(req.params.id)]);
+    const i = await one(`SELECT i.*, at.nome, at.cpf, at.email, at.whatsapp, d.titulo, d.slug, d.meta_km, d.modalidade, d.categoria, d.treino_data, COALESCE(i.periodo_inicio, d.data_inicio) AS data_inicio, COALESCE(i.periodo_fim, d.data_fim) AS data_fim FROM inscricoes i JOIN atletas at ON at.id = i.atleta_id JOIN desafios d ON d.id = i.desafio_id WHERE i.id = ?`, [Number(req.params.id)]);
     if (!i) return res.redirect('/admin/inscritos');
     const atividades = await q('SELECT * FROM atividades WHERE inscricao_id = ? ORDER BY data DESC, id DESC', [i.id]);
     render(res, 'inscrito', { titulo: i.nome, i, atividades, prog: await regras.progresso(i.id), novaSenha: req.session.novaSenha || null, siteUrl: siteUrl(req) });

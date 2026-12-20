@@ -21,9 +21,10 @@ async function verificarInscricao(insc) {
   if (insc.status === 'pago') return 'pago';
   if (await mp.modoDemo()) {
     // Modo demo: o PIX fictício se confirma sozinho 8 segundos depois de gerado.
-    if (insc.metodo === 'pix' && insc.mp_payment_id && insc.mp_payment_id.startsWith('demo-')) {
-      const gerado = Number(insc.mp_payment_id.split('-')[1]);
-      if (Date.now() - gerado > 8000) { await confirmarPagamento(insc.id, null, 'pix'); return 'pago'; }
+    const demoId = insc.metodo === 'cartao' ? insc.mp_preference_id : insc.mp_payment_id;
+    if (demoId && demoId.startsWith('demo-')) {
+      const gerado = Number(demoId.split('-')[1]);
+      if (Date.now() - gerado > 8000) { await confirmarPagamento(insc.id, null, insc.metodo === 'cartao' ? 'cartao' : 'pix'); return 'pago'; }
     }
     return insc.status;
   }
