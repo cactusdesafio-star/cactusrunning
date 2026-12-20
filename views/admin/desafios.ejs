@@ -1,22 +1,27 @@
 <%- include('topo') %>
-<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px"><h1 style="margin:0">Desafios</h1><a class="btn lima" href="/admin/desafios/novo">+ Novo desafio</a></div>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px"><h1 style="margin:0">Desafios e treinos</h1><span style="display:flex;gap:8px;flex-wrap:wrap"><a class="btn claro" href="/admin/desafios/novo?categoria=treino">+ Novo treino presencial</a><a class="btn lima" href="/admin/desafios/novo">+ Novo desafio</a></span></div>
 <div class="card rolagem">
-<% if (!desafios.length) { %><div class="vazio">Nenhum desafio ainda.</div><% } else { %>
+<% if (!desafios.length) { %><div class="vazio">Nenhum desafio ou treino ainda.</div><% } else { %>
 <table class="tabela">
-  <tr><th>Desafio</th><th>Meta</th><th>Período</th><th>Inscrições</th><th>Valor</th><th>Pagos</th><th>Situação</th><th></th></tr>
+  <tr><th>Nome</th><th>Meta / dia</th><th>Período / local</th><th>Inscrições</th><th>Valor</th><th>Pagos</th><th>Situação</th><th></th></tr>
   <% desafios.forEach(d => { %>
   <tr>
-    <td><b><%= d.titulo %></b><div class="dica">/desafio/<%= d.slug %></div></td>
+    <td><% if (u.ehTreino(d)) { %><span class="st enviada" style="margin-bottom:4px">Treino presencial</span><% } %><b style="display:block"><%= d.titulo %></b><div class="dica"><%= u.urlItem(d) %></div></td>
+    <% if (u.ehTreino(d)) { %>
+    <td><%= u.dataBR(d.treino_data) %><div class="dica">às <%= d.treino_hora %></div></td>
+    <td><%= d.local_nome %></td>
+    <% } else { %>
     <td><%= u.textoMeta(d) %><div class="dica"><%= u.MODALIDADES[u.modalidade(d)] %></div></td>
     <td><%= d.duracao_dias %> dias<div class="dica">inscrições <%= u.dataBR(d.insc_inicio) %> – <%= u.dataBR(d.insc_fim) %></div></td>
+    <% } %>
     <td><%= u.dataBR(d.insc_inicio) %> – <%= u.dataBR(d.insc_fim) %></td>
-    <td><%= u.brl(d.valor_centavos) %></td>
+    <td><%= u.brl(d.valor_centavos) %><div class="dica">+ <%= String(d.taxa_servico_pct ?? 0).replace('.', ',') %>% de taxa</div></td>
     <td><%= d.pagos %><%= d.vagas ? ' / ' + d.vagas : '' %></td>
     <td><span class="selo-fase f-<%= d.fase.chave %>"><%= d.fase.rotulo %></span><% if (!d.publicado) { %><div><span class="st pendente" style="margin-top:6px">Rascunho</span></div><% } %></td>
     <td style="white-space:nowrap">
       <a class="btn pq claro" href="/admin/desafios/<%= d.id %>/editar">Editar</a>
       <form method="post" action="/admin/desafios/<%= d.id %>/publicar" style="display:inline"><button class="btn pq <%= d.publicado ? 'claro' : 'lima' %>"><%= d.publicado ? 'Despublicar' : 'Publicar' %></button></form>
-      <% if (!Number(d.pagos)) { %><form method="post" action="/admin/desafios/<%= d.id %>/excluir" style="display:inline" data-confirmar="Excluir este desafio?"><button class="btn pq perigo">Excluir</button></form><% } %>
+      <% if (!Number(d.pagos)) { %><form method="post" action="/admin/desafios/<%= d.id %>/excluir" style="display:inline" data-confirmar="Excluir?"><button class="btn pq perigo">Excluir</button></form><% } %>
     </td>
   </tr>
   <% }) %>

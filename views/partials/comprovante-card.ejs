@@ -1,0 +1,45 @@
+        <%
+          const per = u.periodoDe(insc, desafio);
+          const msgComp = [
+            'Olá! Vim pela plataforma da Cactus ✅',
+            'Segue meu comprovante de inscrição:',
+            '',
+            `Atleta: ${(atleta && atleta.nome) || ''}`,
+            `${u.ehTreino(desafio) ? 'Treino' : 'Desafio'}: ${desafio.titulo}`,
+            `Inscrição: #${insc.id}`,
+            `Valor pago: ${u.brl(insc.total)}`,
+            insc.pago_em ? `Pago em: ${u.dataHoraBR(insc.pago_em)}` : null,
+            u.ehTreino(desafio) ? `Dia: ${u.dataBR(desafio.treino_data)} às ${desafio.treino_hora} · ${desafio.local_nome}` : (per ? `Período: ${u.dataBR(per.inicio)} a ${u.dataBR(per.fim)}` : null),
+            '',
+            `Comprovante: ${comprovante}`,
+          ].filter((l) => l !== null).join('\n');
+          const zapComp = marca.whatsapp ? u.linkWhats(marca.whatsapp, msgComp) : null;
+        %>
+        <div id="comprovante" class="card grupo-zap<%= query && query.inscrito ? ' destaque' : '' %>">
+          <span class="grupo-zap-selo">Inscrição confirmada</span>
+          <h3>Envie seu comprovante para a Cactus</h3>
+          <p>Mande o comprovante da inscrição #<%= insc.id %> no WhatsApp do responsável. A mensagem já vai pronta: é só tocar em enviar.</p>
+          <% if (zapComp) { %>
+            <a class="btn cheio zap" href="<%= zapComp %>" target="_blank" rel="noopener" data-enviar-comp>Enviar comprovante no WhatsApp</a>
+          <% } %>
+          <a class="btn claro cheio" style="margin-top:10px" href="<%= comprovante %>" target="_blank" rel="noopener">Ver comprovante</a>
+          <% if (zapComp && query && query.inscrito) { %>
+            <p class="dica comp-auto" data-comp-auto hidden style="margin:10px 0 0">Abrindo o WhatsApp em <b data-seg>3</b>s… <button type="button" class="link-btn" data-cancelar>cancelar</button></p>
+            <script>
+              (function () {
+                const chave = 'cactus-comp-<%= insc.id %>';
+                let ss; try { ss = sessionStorage; } catch (_) {}
+                try { if (ss && ss.getItem(chave)) return; } catch (_) {}
+                const aviso = document.querySelector('[data-comp-auto]'), seg = document.querySelector('[data-seg]');
+                const destino = document.querySelector('[data-enviar-comp]').href;
+                let n = 3, cancelado = false; aviso.hidden = false;
+                document.querySelector('[data-cancelar]').addEventListener('click', () => { cancelado = true; aviso.hidden = true; });
+                const t = setInterval(() => {
+                  if (cancelado) return clearInterval(t);
+                  n -= 1; seg.textContent = n;
+                  if (n <= 0) { clearInterval(t); aviso.hidden = true; try { ss && ss.setItem(chave, '1'); } catch (_) {} location.href = destino; }
+                }, 1000);
+              })();
+            </script>
+          <% } %>
+        </div>

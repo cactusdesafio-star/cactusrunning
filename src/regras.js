@@ -6,9 +6,10 @@ const u = require('./util');
 // Confirma uma inscrição paga (idempotente).
 async function confirmarPagamento(inscId, paymentId, metodo) {
   // O período do atleta começa no dia em que a inscrição é paga.
-  const d = await one('SELECT d.duracao_dias FROM inscricoes i JOIN desafios d ON d.id = i.desafio_id WHERE i.id = ?', [inscId]);
-  const ini = u.hojeISO();
-  const fim = u.somarDias(ini, ((d && d.duracao_dias) || 1) - 1);
+  const d = await one('SELECT d.duracao_dias, d.categoria, d.treino_data FROM inscricoes i JOIN desafios d ON d.id = i.desafio_id WHERE i.id = ?', [inscId]);
+  // Treino presencial: o "período" é o próprio dia do treino.
+  const ini = u.ehTreino(d) && d.treino_data ? d.treino_data : u.hojeISO();
+  const fim = u.ehTreino(d) ? ini : u.somarDias(ini, ((d && d.duracao_dias) || 1) - 1);
   const r = await run(`UPDATE inscricoes SET status = 'pago', pago_em = datetime('now'), periodo_inicio = ?, periodo_fim = ?,
     mp_payment_id = COALESCE(?, mp_payment_id), metodo = COALESCE(?, metodo)
     WHERE id = ? AND status != 'pago'`, [ini, fim, paymentId ? String(paymentId) : null, metodo || null, inscId]);
@@ -44,8 +45,8 @@ async function progresso(inscId) {
 
 // Marca como concluída quando a meta é batida (e desfaz se um registro for recusado depois).
 async function atualizarConclusao(inscId) {
-  const insc = await one('SELECT i.*, d.meta_km FROM inscricoes i JOIN desafios d ON d.id = i.desafio_id WHERE i.id = ?', [inscId]);
-  if (!insc || insc.status !== 'pago') return;
+  const insc = await one('SELECT i.*, d.meta_km, d.categoria FROM inscricoes i JOIN desafios d ON d.id = i.desafio_id WHERE i.id = ?', [inscId]);
+  if (!insc || insc.status !== 'pago' || u.ehTreino(insc)) return;
   const { km } = await progresso(inscId);
   // KM Livre: basta ter pelo menos uma corrida registrada.
   const meta = Number(insc.meta_km) > 0 ? insc.meta_km : 0.01;

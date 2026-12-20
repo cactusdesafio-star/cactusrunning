@@ -317,3 +317,12 @@ input:focus,select:focus,textarea:focus{outline:3px solid rgba(182,229,31,.55);b
 .comp-acoes{display:flex;gap:10px;flex-wrap:wrap}
 .link-btn{background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit}
 @media print{.comp-acoes,.som-botao{display:none!important}.pagina-comprovante{background:#fff}.comp{box-shadow:none}}
+/* Treinos presenciais e taxa de serviço */
+.secao-titulo{font-size:28px;font-weight:900;margin:28px 0 14px}
+.mais-taxa{display:block;font-size:13px;font-weight:600;color:var(--apagado);letter-spacing:0}
+.tcard .capa{display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0B1C10,#1d3b22)}
+.tcard-data{display:flex;flex-direction:column;align-items:center;color:#b5e61d;font-weight:800;text-transform:uppercase;font-size:18px;line-height:1}
+.tcard-data b{font-size:64px;color:#fff}
+.local-treino .btn{display:inline-flex}
+.capa-data{display:flex;align-items:center;justify-content:center;min-height:220px;background:linear-gradient(135deg,#132b18,#244a2b)}
+.capa-data .tcard-data b{font-size:96px}

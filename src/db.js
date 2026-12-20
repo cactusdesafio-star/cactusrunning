@@ -72,6 +72,16 @@ async function migrar() {
   const colsD2 = (await db.execute('PRAGMA table_info(desafios)')).rows.map((r) => r.name);
   if (!colsD2.includes('modalidade')) await db.execute("ALTER TABLE desafios ADD COLUMN modalidade TEXT NOT NULL DEFAULT 'corrida'");
   if (!colsD2.includes('grupo_whatsapp')) await db.execute('ALTER TABLE desafios ADD COLUMN grupo_whatsapp TEXT');
+  // Taxa de serviço (%) por desafio/treino, paga pelo atleta e repassada à Impulso
+  if (!colsD2.includes('taxa_servico_pct')) {
+    await db.execute('ALTER TABLE desafios ADD COLUMN taxa_servico_pct REAL');
+    await db.execute('UPDATE desafios SET taxa_servico_pct = ? WHERE taxa_servico_pct IS NULL', [Number(process.env.TAXA_PLATAFORMA || '5')]);
+  }
+  // Treinos presenciais usam a mesma tabela (categoria = 'treino')
+  if (!colsD2.includes('categoria')) await db.execute("ALTER TABLE desafios ADD COLUMN categoria TEXT NOT NULL DEFAULT 'desafio'");
+  for (const c of ['treino_data', 'treino_hora', 'local_nome', 'local_endereco', 'local_mapa']) {
+    if (!colsD2.includes(c)) await db.execute(`ALTER TABLE desafios ADD COLUMN ${c} TEXT`);
+  }
   const colsA = (await db.execute('PRAGMA table_info(atividades)')).rows.map((r) => r.name);
   if (!colsA.includes('modalidade')) await db.execute("ALTER TABLE atividades ADD COLUMN modalidade TEXT NOT NULL DEFAULT 'corrida'");
   if (!colsA.includes('detalhe')) await db.execute('ALTER TABLE atividades ADD COLUMN detalhe TEXT');

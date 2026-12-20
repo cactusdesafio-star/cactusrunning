@@ -1,0 +1,71 @@
+<%- include('partials/topo') %>
+<%
+  const inscrito = insc && insc.status === 'pago';
+  const comTaxa = Number(desafio.taxa_servico_pct) > 0 ? ' + taxa de serviço' : '';
+  const vagasRest = desafio.vagas ? Math.max(0, desafio.vagas - inscritos) : null;
+  const diaSemana = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'][new Date(desafio.treino_data + 'T12:00:00').getDay()];
+  const mapa = desafio.local_mapa || (desafio.local_endereco ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(desafio.local_nome + ', ' + desafio.local_endereco) : null);
+%>
+<section class="dtopo">
+  <div class="wrap">
+    <div>
+      <span class="selo-fase f-<%= desafio.fase.chave %>"><%= desafio.fase.rotulo %></span>
+      <span class="selo-fase f-andamento">Treino presencial</span>
+      <% if (!desafio.publicado) { %> <span class="selo-fase f-em-breve">Rascunho (só o painel vê)</span><% } %>
+      <h1 style="margin-top:14px"><%= desafio.titulo %></h1>
+      <% if (desafio.chamada) { %><p class="chamada"><%= desafio.chamada %></p><% } %>
+      <div class="numeros">
+        <span><b><%= u.dataBR(desafio.treino_data).slice(0, 5) %></b><%= diaSemana %></span>
+        <span><b><%= desafio.treino_hora %></b>horário</span>
+        <span><b><%= inscritos %></b>inscritos</span>
+        <% if (vagasRest !== null) { %><span><b><%= vagasRest %></b><%= vagasRest === 1 ? 'vaga restante' : 'vagas restantes' %></span><% } %>
+      </div>
+      <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap">
+        <% if (inscrito) { %><% if (comprovante && marca.whatsapp) { %><a class="btn zap" href="#comprovante">Enviar comprovante</a><% } %><% if (mapa) { %><a class="btn claro" href="<%= mapa %>" target="_blank" rel="noopener">Como chegar</a><% } %>
+        <% } else if (insc && insc.status === 'pendente') { %><a class="btn lima" href="/pagamento/<%= insc.id %>">Concluir pagamento</a>
+        <% } else if (abertas) { %><a class="btn lima" href="<%= u.urlItem(desafio) %>/inscrever">Inscrever-se · <%= u.brl(desafio.valor_centavos) %><%= comTaxa %></a>
+        <% } else if (vagasEsgotadas) { %><span class="btn claro" aria-disabled="true">Vagas esgotadas</span><% } %>
+      </div>
+    </div>
+    <% if (desafio.capa_id) { %><div class="capa"><img src="/midia/<%= desafio.capa_id %>" alt="Arte do treino <%= desafio.titulo %>"></div>
+    <% } else { %><div class="capa capa-data"><span class="tcard-data"><b><%= desafio.treino_data.slice(8, 10) %></b><%= ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][Number(desafio.treino_data.slice(5, 7)) - 1] %> · <%= desafio.treino_hora %></span></div><% } %>
+  </div>
+</section>
+
+<main class="wrap conteudo">
+  <div class="duas">
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <div class="card">
+        <h2 style="font-size:26px;margin-bottom:12px">Sobre o treino</h2>
+        <div class="texto-longo"><%= desafio.descricao || 'Em breve mais detalhes sobre este treino.' %></div>
+      </div>
+      <div class="card local-treino">
+        <h2 style="font-size:22px;margin-bottom:10px">Local</h2>
+        <p style="margin:0;font-size:18px"><b><%= desafio.local_nome %></b></p>
+        <% if (desafio.local_endereco) { %><p style="margin:4px 0 0;color:var(--texto-2)"><%= desafio.local_endereco %></p><% } %>
+        <p style="margin:10px 0 0;color:var(--texto-2)"><%= diaSemana.charAt(0).toUpperCase() + diaSemana.slice(1) %>, <%= u.dataBR(desafio.treino_data) %>, às <%= desafio.treino_hora %>. Chegue com uns minutos de antecedência.</p>
+        <% if (mapa) { %><a class="btn claro" style="margin-top:14px" href="<%= mapa %>" target="_blank" rel="noopener">Abrir no mapa</a><% } %>
+      </div>
+      <% if (desafio.regulamento) { %>
+      <div class="card"><h2 style="font-size:22px;margin-bottom:12px">Regras e orientações</h2><div class="texto-longo"><%= desafio.regulamento %></div></div>
+      <% } %>
+    </div>
+    <aside style="display:flex;flex-direction:column;gap:20px">
+      <% if (inscrito && comprovante) { %><%- include('partials/comprovante-card') %><% } %>
+      <div class="card">
+        <table class="resumo">
+          <tr><td>Data</td><td><%= u.dataBR(desafio.treino_data) %> (<%= diaSemana %>)</td></tr>
+          <tr><td>Horário</td><td><%= desafio.treino_hora %></td></tr>
+          <tr><td>Local</td><td><%= desafio.local_nome %></td></tr>
+          <tr><td>Modalidade</td><td><%= u.MODALIDADES[u.modalidade(desafio)] %></td></tr>
+          <tr><td>Inscrições</td><td>até <%= u.dataBR(desafio.insc_fim) %></td></tr>
+          <% if (vagasRest !== null) { %><tr><td>Vagas</td><td><%= vagasRest %> restantes</td></tr><% } %>
+          <tr><td>Inscrição</td><td><%= u.brl(desafio.valor_centavos) %><%= comTaxa %></td></tr>
+        </table>
+        <% if (!inscrito && abertas) { %><a class="btn lima cheio" style="margin-top:16px" href="<%= u.urlItem(desafio) %>/inscrever">Quero participar</a><% } %>
+        <% if (inscrito) { %><p class="dica" style="margin:14px 0 0">✔ Você está inscrito neste treino.</p><% } %>
+      </div>
+    </aside>
+  </div>
+</main>
+<%- include('partials/rodape') %>

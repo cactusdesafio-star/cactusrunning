@@ -1,7 +1,7 @@
 <%- include('partials/topo') %>
 <main class="wrap conteudo">
   <h1 style="font-size:36px;font-weight:900">Olá, <%= atleta.nome.split(' ')[0] %>!</h1>
-  <p style="color:var(--texto-2)">Seus desafios, seu progresso e a entrega da medalha.</p>
+  <p style="color:var(--texto-2)">Seus desafios, treinos, progresso e a entrega da medalha.</p>
   <div class="duas" style="margin-top:20px">
     <div style="display:flex;flex-direction:column;gap:16px">
       <% if (!inscricoes.length) { %><div class="card vazio">Você ainda não está em nenhum desafio. <a href="/">Ver desafios abertos</a></div><% } %>
@@ -10,7 +10,10 @@
         <% if (i.capa_id) { %><img src="/midia/<%= i.capa_id %>" alt="" style="width:92px;height:92px;border-radius:14px;object-fit:cover"><% } %>
         <div style="flex:1;min-width:220px" class="progresso">
           <h3 style="font-size:22px"><%= i.titulo %></h3>
-          <% if (i.status === 'pago') { %>
+          <% if (i.status === 'pago' && u.ehTreino(i)) { %>
+            <p style="margin:6px 0 0"><span class="st enviada">Treino presencial · inscrito</span></p>
+            <p class="dica" style="margin:6px 0 0"><%= u.dataBR(i.treino_data) %> às <%= i.treino_hora %> · <%= i.local_nome %></p>
+          <% } else if (i.status === 'pago') { %>
             <div class="barra" aria-hidden="true"><i style="width:<%= pct.toFixed(1) %>%"></i></div>
             <div class="linha-info"><span><b><%= u.km(i.prog.km) %></b> <%= u.livre(i) ? 'km · KM Livre' : `de ${u.km(i.meta_km)} km` %></span><span class="st <%= i.entrega_status %>"><%= u.STATUS_ENTREGA[i.entrega_status] %></span></div>
             <% if (i.periodo_inicio) { %><p class="dica" style="margin:6px 0 0">Seu período: <%= u.dataBR(i.periodo_inicio) %> a <%= u.dataBR(i.periodo_fim) %></p><% } %>
@@ -18,7 +21,7 @@
             <p style="margin:8px 0 0"><span class="st pendente">Pagamento pendente</span></p>
           <% } %>
         </div>
-        <% if (i.status === 'pago') { %><a class="btn" href="/desafio/<%= i.slug %>?aba=meus-km">Abrir</a>
+        <% if (i.status === 'pago') { %><a class="btn" href="<%= u.urlItem(i) %><%= u.ehTreino(i) ? '' : '?aba=meus-km' %>">Abrir</a>
         <% } else { %><a class="btn lima" href="/pagamento/<%= i.id %>">Pagar</a><% } %>
       </div>
       <% }) %>

@@ -1,16 +1,21 @@
 <%- include('partials/topo') %>
+<% const treino = u.ehTreino(desafio); const urlD = u.urlItem(desafio); %>
 <main class="wrap conteudo">
-  <a href="/desafio/<%= desafio.slug %>" style="font-weight:600">← <%= desafio.titulo %></a>
+  <a href="<%= urlD %>" style="font-weight:600">← <%= desafio.titulo %></a>
   <h1 style="font-size:36px;font-weight:900;margin:10px 0 6px">Inscrição</h1>
+  <% if (treino) { %>
+  <p style="color:var(--texto-2);margin:0 0 20px">Treino presencial · <%= u.dataBR(desafio.treino_data) %> às <%= desafio.treino_hora %> · <%= desafio.local_nome %></p>
+  <% } else { %>
   <p style="color:var(--texto-2);margin:0 0 20px"><%= u.MODALIDADES[u.modalidade(desafio)] %> · <%= u.livre(desafio) ? 'KM Livre: vale a distância que quiser' : u.km(desafio.meta_km) + ' km' %> em <%= desafio.duracao_dias %> dias, contados a partir da sua inscrição · medalha entregue em casa</p>
+  <% } %>
   <% if (erro) { %><div class="flash erro" role="alert"><%= erro %></div><% } %>
-  <form method="post" action="/desafio/<%= desafio.slug %>/inscrever" class="duas">
+  <form method="post" action="<%= urlD %>/inscrever" class="duas">
     <div style="display:flex;flex-direction:column;gap:20px">
       <% if (!atleta) { %>
       <section class="card">
         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:14px">
           <h2 style="font-size:22px">1. Seus dados</h2>
-          <a href="/entrar?voltar=/desafio/<%= desafio.slug %>/inscrever" style="font-weight:600">Já tenho conta</a>
+          <a href="/entrar?voltar=<%= urlD %>/inscrever" style="font-weight:600">Já tenho conta</a>
         </div>
         <div class="campo"><label for="nome">Nome completo</label><input id="nome" name="nome" required autocomplete="name" value="<%= dados.nome || '' %>"></div>
         <div class="grade2">
@@ -19,27 +24,33 @@
         </div>
         <div class="grade2">
           <div class="campo"><label for="email">E-mail</label><input id="email" name="email" type="email" required autocomplete="email" value="<%= dados.email || '' %>"></div>
-          <div class="campo"><label for="senha">Crie uma senha</label><input id="senha" name="senha" type="password" required minlength="6" autocomplete="new-password"><p class="dica">Para entrar depois e registrar seus km.</p></div>
+          <div class="campo"><label for="senha">Crie uma senha</label><input id="senha" name="senha" type="password" required minlength="6" autocomplete="new-password"><p class="dica"><%= treino ? 'Para entrar depois e ver seu comprovante.' : 'Para entrar depois e registrar seus km.' %></p></div>
         </div>
       </section>
       <% } else { %>
       <section class="card"><h2 style="font-size:22px;margin-bottom:6px">1. Seus dados</h2><p style="margin:0;color:var(--texto-2)"><%= atleta.nome %> · CPF <%= u.formatarCpf(atleta.cpf) %> · <%= atleta.email %></p></section>
       <% } %>
+      <% if (!treino) { %>
       <section class="card">
         <h2 style="font-size:22px;margin-bottom:4px">2. Endereço para a medalha</h2>
         <p class="dica" style="margin:0 0 16px">É para cá que a Cactus envia sua medalha quando você completar o desafio. <b>O frete é pago à parte e não está incluso no valor da inscrição</b>. Ao digitar o CEP, mostramos o valor estimado.</p>
         <%- include('partials/endereco', { e_: dados }) %>
       </section>
+      <% } %>
     </div>
     <aside class="card" style="position:sticky;top:90px">
-      <h2 style="font-size:22px;margin-bottom:14px">3. Pagamento</h2>
+      <h2 style="font-size:22px;margin-bottom:14px"><%= treino ? '2' : '3' %>. Pagamento</h2>
       <input type="hidden" name="metodo" value="pix">
       <div class="pix-unico"><b>PIX</b><span>Pagamento somente via PIX · confirmação na hora</span></div>
       <table class="resumo" style="margin-top:16px">
-        <tr class="total"><td>Inscrição</td><td><%= u.brl(valores.pix.total) %></td></tr>
+        <tr><td>Inscrição</td><td><%= u.brl(valores.pix.preco) %></td></tr>
+        <% if (valores.pix.taxa_plataforma > 0) { %><tr><td>Taxa de serviço</td><td><%= u.brl(valores.pix.taxa_plataforma) %></td></tr><% } %>
+        <tr class="total"><td>Total</td><td><%= u.brl(valores.pix.total) %></td></tr>
       </table>
+      <% if (!treino) { %>
       <p class="frete-endereco" data-frete-endereco hidden></p>
       <p class="dica" style="margin:8px 0 0">Frete da medalha: pago à parte, não incluso na inscrição.</p>
+      <% } %>
       <button class="btn lima cheio" style="margin-top:18px" data-total-botao>Pagar <%= u.brl(valores.pix.total) %> no PIX</button>
       <p class="dica" style="text-align:center">Pagamento seguro via PIX pelo Mercado Pago.</p>
     </aside>

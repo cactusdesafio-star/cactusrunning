@@ -41,10 +41,10 @@
     <h2 style="font-size:20px;margin-bottom:12px">Desafio e pagamento</h2>
     <div class="campo"><label for="desafio">Desafio</label>
       <select id="desafio" name="desafio" required><option value="">Escolha…</option>
-        <% desafios.forEach(d => { %><option value="<%= d.id %>" <%= String(b.desafio) === String(d.id) ? 'selected' : '' %>><%= d.titulo %> · <%= u.brl(d.valor_centavos) %> · <%= d.duracao_dias %> dias</option><% }) %>
+        <% desafios.forEach(d => { %><option value="<%= d.id %>" <%= String(b.desafio) === String(d.id) ? 'selected' : '' %>><%= u.ehTreino(d) ? 'Treino: ' : '' %><%= d.titulo %> · <%= u.brl(d.valor_centavos) %><%= u.ehTreino(d) ? '' : ` · ${d.duracao_dias} dias` %></option><% }) %>
       </select></div>
     <div class="campo"><label for="inicio">Começam o desafio em</label><input type="date" id="inicio" name="inicio" required value="<%= b.inicio || '' %>"></div>
-    <div class="campo"><label for="valor">Valor pago por atleta (R$)</label><input id="valor" name="valor" inputmode="decimal" value="<%= b.valor || '' %>" placeholder="valor do desafio"><p class="dica">Em branco = valor do desafio. Use 0 para cortesia.</p></div>
+    <div class="campo"><label for="valor">Valor da inscrição por atleta, sem a taxa (R$)</label><input id="valor" name="valor" inputmode="decimal" value="<%= b.valor || '' %>" placeholder="valor do desafio"><p class="dica">Em branco = valor do desafio. Use 0 para cortesia (sem taxa). A taxa de serviço do desafio é registrada para a Impulso. Em treino, a data é a do próprio treino.</p></div>
     <label class="check"><input type="checkbox" name="pago" value="1" <%= b.pago ? 'checked' : '' %>> <span><b>Marcar como pago</b> — as inscrições já ficam ativas.</span></label>
     <button class="btn lima cheio" style="margin-top:16px">Inscrever e gerar logins</button>
   </section>

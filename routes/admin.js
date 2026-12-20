@@ -31,7 +31,11 @@ async function salvarImagem(dataUrl) {
   return (await run('INSERT INTO midias (mime, dados) VALUES (?, ?)', [m[1], m[2]])).lastId;
 }
 const siteUrl = (req) => (process.env.BASE_URL || `${req.protocol}://${req.get('host')}`).replace(/\/$/, '');
-async function listaDesafios() { return q('SELECT id, titulo, slug FROM desafios ORDER BY data_inicio DESC'); }
+async function listaDesafios(soDesafios) {
+  const rows = await q("SELECT id, titulo, slug, categoria FROM desafios ORDER BY categoria, data_inicio DESC");
+  rows.forEach((r) => { if (u.ehTreino(r)) r.titulo = `Treino: ${r.titulo}`; });
+  return soDesafios ? rows.filter((r) => !u.ehTreino(r)) : rows;
+}
 
 // ---------- Login ----------
 router.get('/entrar', (req, res) => (req.session.adminId ? res.redirect('/admin') : render(res, 'entrar', { titulo: 'Painel da Cactus', erro: null })));
@@ -95,7 +99,7 @@ router.get('/desafios', async (req, res, next) => {
     render(res, 'desafios', { titulo: 'Desafios', desafios });
   } catch (e) { next(e); }
 });
-router.get('/desafios/novo', (req, res) => render(res, 'desafio-form', { titulo: 'Novo desafio', d: { publicado: 0 }, erro: null }));
+router.get('/desafios/novo', (req, res) => { const treino = req.query.categoria === 'treino'; render(res, 'desafio-form', { titulo: treino ? 'Novo treino presencial' : 'Novo desafio', d: { publicado: 0, categoria: treino ? 'treino' : 'desafio' }, erro: null }); });
 router.get('/desafios/:id/editar', async (req, res, next) => {
   try {
     const d = await one('SELECT * FROM desafios WHERE id = ?', [Number(req.params.id)]);
@@ -116,11 +120,25 @@ router.post(['/desafios/novo', '/desafios/:id/editar'], async (req, res, next) =
     insc_inicio: b.insc_inicio, insc_fim: b.insc_fim, duracao_dias: Math.round(Number(b.duracao_dias)),
     vagas: b.vagas ? Number(b.vagas) : null, publicado: b.publicado ? 1 : 0, slug: u.slugify(b.slug || b.titulo),
     grupo_whatsapp: null,
+    categoria: (atual && atual.categoria) || (b.categoria === 'treino' ? 'treino' : 'desafio'),
+    taxa_servico_pct: Number(String(b.taxa_servico_pct ?? '').replace(',', '.')),
+    treino_data: b.treino_data || null, treino_hora: String(b.treino_hora || '').trim() || null,
+    local_nome: String(b.local_nome || '').trim() || null, local_endereco: String(b.local_endereco || '').trim() || null,
+    local_mapa: String(b.local_mapa || '').trim() || null,
   };
-  const volta = (erro) => render(res.status(400), 'desafio-form', { titulo: id ? 'Editar desafio' : 'Novo desafio', d: { ...d, valor_txt: b.valor }, erro });
+  const treino = d.categoria === 'treino';
+  if (treino) { d.tipo = 'meta'; d.meta_km = 0; d.duracao_dias = 1; }
+  const volta = (erro) => render(res.status(400), 'desafio-form', { titulo: id ? 'Editar' : 'Novo', d: { ...d, valor_txt: b.valor, taxa_txt: b.taxa_servico_pct }, erro });
   try {
-    if (!d.titulo) return volta('Dê um nome ao desafio.');
-    if (b.tipo !== 'livre' && !(d.meta_km > 0)) return volta('Informe a meta em km (ou escolha KM Livre).');
+    if (!d.titulo) return volta(treino ? 'Dê um nome ao treino.' : 'Dê um nome ao desafio.');
+    if (!treino && b.tipo !== 'livre' && !(d.meta_km > 0)) return volta('Informe a meta em km (ou escolha KM Livre).');
+    if (String(b.taxa_servico_pct ?? '').trim() === '' || !(d.taxa_servico_pct >= 0 && d.taxa_servico_pct <= 50)) return volta('Informe a taxa de serviço em % (de 0 a 50).');
+    if (treino) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d.treino_data || '')) return volta('Informe a data do treino.');
+      if (!/^\d{2}:\d{2}$/.test(d.treino_hora || '')) return volta('Informe o horário do treino.');
+      if (!d.local_nome) return volta('Informe o local do treino.');
+      if (d.local_mapa && !/^https?:\/\//.test(d.local_mapa)) return volta('O link do mapa precisa começar com https://');
+    }
     if (!(d.valor_centavos > 0)) return volta('Informe o valor da inscrição.');
     for (const k of ['insc_inicio', 'insc_fim']) if (!/^\d{4}-\d{2}-\d{2}$/.test(d[k] || '')) return volta('Preencha as datas das inscrições.');
     if (d.insc_fim < d.insc_inicio) return volta('O fim das inscrições precisa ser depois do início.');
@@ -128,21 +146,26 @@ router.post(['/desafios/novo', '/desafios/:id/editar'], async (req, res, next) =
     // Datas gerais: do primeiro dia de inscrição até o último dia possível de quem se inscrever por último.
     d.data_inicio = d.insc_inicio;
     d.data_fim = u.somarDias(d.insc_fim, d.duracao_dias - 1);
+    if (treino) {
+      if (d.insc_fim > d.treino_data) return volta('As inscrições precisam fechar até o dia do treino.');
+      d.data_fim = d.treino_data;
+    }
     if (d.grupo_whatsapp && !/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+/.test(d.grupo_whatsapp)) return volta('O link do grupo precisa ser um convite do WhatsApp (começa com https://chat.whatsapp.com/).');
     if (!d.slug) return volta('Endereço do desafio inválido.');
     const dup = await one('SELECT id FROM desafios WHERE slug = ? AND id != ?', [d.slug, id || 0]);
     if (dup) return volta('Já existe um desafio com esse endereço. Mude o nome ou o endereço.');
     if (b.capa) d.capa_id = (await salvarImagem(b.capa)) || d.capa_id;
     if (b.medalha) d.medalha_id = (await salvarImagem(b.medalha)) || d.medalha_id;
-    const campos = ['slug', 'titulo', 'chamada', 'descricao', 'regulamento', 'medalha_texto', 'meta_km', 'valor_centavos', 'insc_inicio', 'insc_fim', 'data_inicio', 'data_fim', 'duracao_dias', 'modalidade', 'vagas', 'capa_id', 'medalha_id', 'publicado', 'grupo_whatsapp'];
+    const campos = ['slug', 'titulo', 'chamada', 'descricao', 'regulamento', 'medalha_texto', 'meta_km', 'valor_centavos', 'insc_inicio', 'insc_fim', 'data_inicio', 'data_fim', 'duracao_dias', 'modalidade', 'vagas', 'capa_id', 'medalha_id', 'publicado', 'grupo_whatsapp', 'categoria', 'taxa_servico_pct', 'treino_data', 'treino_hora', 'local_nome', 'local_endereco', 'local_mapa'];
     const vals = campos.map((c) => (d[c] === undefined ? null : d[c]));
     if (id) {
       await run(`UPDATE desafios SET ${campos.map((c) => c + ' = ?').join(', ')} WHERE id = ?`, [...vals, id]);
       // Mudou a duração: ajusta o fim do período de quem já está inscrito.
-      await run(`UPDATE inscricoes SET periodo_fim = date(periodo_inicio, '+' || (? - 1) || ' days') WHERE desafio_id = ? AND periodo_inicio IS NOT NULL`, [d.duracao_dias, id]);
+      if (treino) await run('UPDATE inscricoes SET periodo_inicio = ?, periodo_fim = ? WHERE desafio_id = ? AND periodo_inicio IS NOT NULL', [d.treino_data, d.treino_data, id]);
+      else await run(`UPDATE inscricoes SET periodo_fim = date(periodo_inicio, '+' || (? - 1) || ' days') WHERE desafio_id = ? AND periodo_inicio IS NOT NULL`, [d.duracao_dias, id]);
     }
     else await run(`INSERT INTO desafios (${campos.join(', ')}) VALUES (${campos.map(() => '?').join(', ')})`, vals);
-    req.flash('ok', id ? 'Desafio atualizado.' : 'Desafio criado.');
+    req.flash('ok', treino ? (id ? 'Treino atualizado.' : 'Treino criado.') : (id ? 'Desafio atualizado.' : 'Desafio criado.'));
     res.redirect('/admin/desafios');
   } catch (e) { console.error(e); volta('Erro ao salvar: ' + e.message); }
 });
@@ -164,7 +187,7 @@ async function filtrarInscritos(qs) {
   if (qs.desafio) { cond.push('i.desafio_id = ?'); args.push(Number(qs.desafio)); }
   if (qs.status) { cond.push('i.status = ?'); args.push(qs.status); } else cond.push("i.status != 'cancelado'");
   if (qs.busca) { const t = `%${qs.busca}%`; cond.push('(at.nome LIKE ? OR at.cpf LIKE ? OR at.email LIKE ? OR i.cidade LIKE ?)'); args.push(t, `%${u.soDigitos(qs.busca) || '#'}%`, t, t); }
-  const rows = await q(`SELECT i.*, at.nome, at.cpf, at.email, at.whatsapp, at.login, at.completar, d.titulo, d.meta_km
+  const rows = await q(`SELECT i.*, at.nome, at.cpf, at.email, at.whatsapp, at.login, at.completar, d.titulo, d.meta_km, d.categoria
     FROM inscricoes i JOIN atletas at ON at.id = i.atleta_id JOIN desafios d ON d.id = i.desafio_id
     WHERE ${cond.join(' AND ')} ORDER BY COALESCE(i.pago_em, i.criado_em) DESC LIMIT 2000`, args);
   for (const r of rows) r.prog = r.status === 'pago' ? await regras.progresso(r.id) : { km: 0, corridas: 0 };
@@ -176,7 +199,7 @@ router.get('/inscritos', async (req, res, next) => {
 router.get('/inscritos.csv', async (req, res, next) => {
   try {
     const rows = await filtrarInscritos(req.query);
-    const linhas = [['Inscrição', 'Desafio', 'Nome', 'CPF', 'E-mail', 'WhatsApp', 'Status', 'Pagamento', 'Valor inscrição', 'Taxa plataforma', 'Taxa Mercado Pago', 'Total pago', 'Pago em', 'Km', 'Meta', 'Entrega', 'Rastreio', 'CEP', 'Rua', 'Número', 'Complemento', 'Bairro', 'Cidade', 'UF', 'Referência']];
+    const linhas = [['Inscrição', 'Desafio', 'Nome', 'CPF', 'E-mail', 'WhatsApp', 'Status', 'Pagamento', 'Valor líquido Cactus', 'Taxa de serviço', 'Taxa Mercado Pago', 'Total pago', 'Pago em', 'Km', 'Meta', 'Entrega', 'Rastreio', 'CEP', 'Rua', 'Número', 'Complemento', 'Bairro', 'Cidade', 'UF', 'Referência']];
     rows.forEach((r) => linhas.push([r.id, r.titulo, r.nome, u.formatarCpf(r.cpf), r.email, u.formatarFone(r.whatsapp), r.status, r.metodo, u.brl(r.valor_base), u.brl(r.taxa_plataforma), u.brl(r.taxa_mp), u.brl(r.total), u.dataHoraBR(r.pago_em), u.km(r.prog.km), u.km(r.meta_km), u.STATUS_ENTREGA[r.entrega_status], r.rastreio, r.cep, r.rua, r.numero, r.complemento, r.bairro, r.cidade, r.uf, r.referencia]));
     res.set('Content-Type', 'text/csv; charset=utf-8').set('Content-Disposition', 'attachment; filename="inscritos.csv"').send(u.csv(linhas));
   } catch (e) { next(e); }
@@ -200,13 +223,13 @@ router.get('/conferir', async (req, res, next) => {
 // ---------- Inscrição manual (feita pela organização) ----------
 router.get('/inscritos/nova', async (req, res, next) => {
   try {
-    const desafios = await q('SELECT id, titulo, valor_centavos, duracao_dias FROM desafios ORDER BY data_inicio DESC');
+    const desafios = await q('SELECT id, titulo, valor_centavos, duracao_dias, categoria FROM desafios ORDER BY categoria, data_inicio DESC');
     render(res, 'inscricao-manual', { titulo: 'Inscrição manual', desafios, b: { desafio: req.query.desafio || '', inicio: u.hojeISO(), pago: '1' }, erro: null });
   } catch (e) { next(e); }
 });
 router.post('/inscritos/nova', async (req, res, next) => {
   const b = req.body;
-  const desafios = await q('SELECT id, titulo, valor_centavos, duracao_dias FROM desafios ORDER BY data_inicio DESC').catch(() => []);
+  const desafios = await q('SELECT id, titulo, valor_centavos, duracao_dias, categoria FROM desafios ORDER BY categoria, data_inicio DESC').catch(() => []);
   const erro = (msg) => render(res.status(400), 'inscricao-manual', { titulo: 'Inscrição manual', desafios, b, erro: msg });
   try {
     const d = await one('SELECT * FROM desafios WHERE id = ?', [Number(b.desafio)]);
@@ -216,7 +239,7 @@ router.post('/inscritos/nova', async (req, res, next) => {
     if (!u.cpfValido(cpf)) return erro('CPF inválido.');
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return erro('E-mail inválido.');
     if (whats.length < 10) return erro('WhatsApp inválido.');
-    const inicio = /^\d{4}-\d{2}-\d{2}$/.test(b.inicio || '') ? b.inicio : u.hojeISO();
+    const inicio = u.ehTreino(d) && d.treino_data ? d.treino_data : (/^\d{4}-\d{2}-\d{2}$/.test(b.inicio || '') ? b.inicio : u.hojeISO());
     const valor = String(b.valor || '').trim() === '' ? d.valor_centavos : u.parseReais(b.valor);
     if (!(valor >= 0)) return erro('Valor inválido.');
 
@@ -234,8 +257,7 @@ router.post('/inscritos/nova', async (req, res, next) => {
     const ex = await one('SELECT * FROM inscricoes WHERE desafio_id = ? AND atleta_id = ?', [d.id, atleta.id]);
     if (ex && ex.status === 'pago') return erro('Este atleta já está inscrito e pago neste desafio.');
 
-    const t = await u.taxas();
-    const v = u.calcular(valor, t.plataforma, 0);
+    const v = u.calcularInscricao(valor, d.taxa_servico_pct, 0);
     const end = [u.soDigitos(b.cep), b.rua || '', b.numero || '', b.complemento || '', b.bairro || '', b.cidade || '', String(b.uf || '').toUpperCase().slice(0, 2), b.referencia || ''];
     const pago = Boolean(b.pago);
     const fim = u.somarDias(inicio, (d.duracao_dias || 1) - 1);
@@ -260,25 +282,25 @@ router.post('/inscritos/nova', async (req, res, next) => {
 // ---------- Inscrição em lote: só os nomes; cada atleta completa o cadastro no 1º acesso ----------
 router.get('/inscritos/lote', async (req, res, next) => {
   try {
-    const desafios = await q('SELECT id, titulo, valor_centavos, duracao_dias FROM desafios ORDER BY data_inicio DESC');
+    const desafios = await q('SELECT id, titulo, valor_centavos, duracao_dias, categoria FROM desafios ORDER BY categoria, data_inicio DESC');
     render(res, 'inscricao-lote', { titulo: 'Inscrição em lote', desafios, b: { desafio: req.query.desafio || '', inicio: u.hojeISO(), pago: '1' }, erro: null, criados: null });
   } catch (e) { next(e); }
 });
 router.post('/inscritos/lote', async (req, res, next) => {
   const b = req.body;
-  const desafios = await q('SELECT id, titulo, valor_centavos, duracao_dias FROM desafios ORDER BY data_inicio DESC').catch(() => []);
+  const desafios = await q('SELECT id, titulo, valor_centavos, duracao_dias, categoria FROM desafios ORDER BY categoria, data_inicio DESC').catch(() => []);
   const tela = (extra) => render(res, 'inscricao-lote', { titulo: 'Inscrição em lote', desafios, b, erro: null, criados: null, ...extra });
   try {
     const d = await one('SELECT * FROM desafios WHERE id = ?', [Number(b.desafio)]);
     if (!d) return tela({ erro: 'Escolha o desafio.' });
     const nomes = String(b.nomes || '').split(/\r?\n/).map((n) => n.trim().replace(/\s+/g, ' ')).filter((n) => n.length >= 2).slice(0, 200);
     if (!nomes.length) return tela({ erro: 'Escreva pelo menos um nome (um por linha).' });
-    const inicio = /^\d{4}-\d{2}-\d{2}$/.test(b.inicio || '') ? b.inicio : u.hojeISO();
+    const inicio = u.ehTreino(d) && d.treino_data ? d.treino_data : (/^\d{4}-\d{2}-\d{2}$/.test(b.inicio || '') ? b.inicio : u.hojeISO());
     const valor = String(b.valor || '').trim() === '' ? d.valor_centavos : u.parseReais(b.valor);
     if (!(valor >= 0)) return tela({ erro: 'Valor inválido.' });
     const pago = Boolean(b.pago);
     const fim = u.somarDias(inicio, (d.duracao_dias || 1) - 1);
-    const v = u.calcular(valor, (await u.taxas()).plataforma, 0);
+    const v = u.calcularInscricao(valor, d.taxa_servico_pct, 0);
     const criados = [];
     for (const nome of nomes) {
       const base = u.slugify(nome).replace(/-/g, '.').slice(0, 30) || 'atleta';
@@ -301,7 +323,7 @@ router.post('/inscritos/lote', async (req, res, next) => {
 // ---------- Ranking (km percorridos) ----------
 router.get('/ranking', async (req, res, next) => {
   try {
-    const desafios = await listaDesafios();
+    const desafios = await listaDesafios(true);
     const id = Number(req.query.desafio) || (desafios[0] && desafios[0].id);
     const d = id ? await one('SELECT * FROM desafios WHERE id = ?', [id]) : null;
     let rows = d ? await regras.ranking(d.id, 5000) : [];
@@ -361,7 +383,8 @@ router.post('/inscritos/:id/acao', async (req, res, next) => {
         break;
       }
       case 'periodo': {
-        const d = await one('SELECT duracao_dias FROM desafios WHERE id = ?', [i.desafio_id]);
+        const d = await one('SELECT duracao_dias, categoria FROM desafios WHERE id = ?', [i.desafio_id]);
+        if (u.ehTreino(d)) { req.flash('erro', 'Treino presencial não tem período: a data é a do treino.'); break; }
         const ini = String(req.body.periodo_inicio || '');
         if (!/^\d{4}-\d{2}-\d{2}$/.test(ini)) { req.flash('erro', 'Informe uma data válida.'); break; }
         await run('UPDATE inscricoes SET periodo_inicio = ?, periodo_fim = ? WHERE id = ?', [ini, u.somarDias(ini, ((d && d.duracao_dias) || 1) - 1), id]);
@@ -390,7 +413,7 @@ router.get('/validacao', async (req, res, next) => {
     const pend = await q(`SELECT a.*, at.nome, at.whatsapp, d.titulo, COALESCE(i.periodo_inicio, d.data_inicio) AS data_inicio, COALESCE(i.periodo_fim, d.data_fim) AS data_fim, i.id AS insc_id
       FROM atividades a JOIN inscricoes i ON i.id = a.inscricao_id JOIN atletas at ON at.id = i.atleta_id JOIN desafios d ON d.id = i.desafio_id
       WHERE a.origem = 'manual' ${filtro} ORDER BY a.criado_em DESC LIMIT 100`, args);
-    render(res, 'validacao', { titulo: 'Conferência de km', pend, f: req.query, desafios: await listaDesafios() });
+    render(res, 'validacao', { titulo: 'Conferência de km', pend, f: req.query, desafios: await listaDesafios(true) });
   } catch (e) { next(e); }
 });
 router.post('/validacao/:id', async (req, res, next) => {
@@ -469,7 +492,7 @@ router.get('/envios', async (req, res, next) => {
     const ufs = [...new Set(base.map((r) => norm(r.uf)).filter(Boolean))].sort();
     const cidades = [...new Map(base.filter((r) => !req.query.uf || norm(r.uf) === norm(req.query.uf)).map((r) => [norm(r.cidade), String(r.cidade || '').trim()])).entries()]
       .filter(([k]) => k).sort((a, b) => a[0].localeCompare(b[0])).map(([chave, nome]) => ({ chave, nome }));
-    render(res, 'envios', { titulo: 'Envio das medalhas', rows, grupos: agrupar(rows), resumo: agrupar(base), ufs, cidades, f: req.query, desafios: await listaDesafios() });
+    render(res, 'envios', { titulo: 'Envio das medalhas', rows, grupos: agrupar(rows), resumo: agrupar(base), ufs, cidades, f: req.query, desafios: await listaDesafios(true) });
   } catch (e) { next(e); }
 });
 router.get('/envios.csv', async (req, res, next) => {
@@ -504,7 +527,7 @@ router.post('/envios/:id', async (req, res, next) => {
 // ---------- Financeiro ----------
 router.get('/financeiro', async (req, res, next) => {
   try {
-    const linhas = await q(`SELECT d.id, d.titulo, d.valor_centavos,
+    const linhas = await q(`SELECT d.id, d.titulo, d.valor_centavos, d.taxa_servico_pct, d.categoria,
         COUNT(i.id) AS pagos,
         SUM(CASE WHEN i.metodo = 'pix' THEN 1 ELSE 0 END) AS pix,
         SUM(CASE WHEN i.metodo = 'cartao' THEN 1 ELSE 0 END) AS cartao,

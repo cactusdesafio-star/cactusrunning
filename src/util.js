@@ -15,6 +15,16 @@ async function taxas() {
     cartao: Number(await getConfig('taxa_mp_cartao', '4.98')) / 100,
   };
 }
+// Inscrição com taxa de serviço por cima do preço (paga pelo atleta, toda para a Impulso).
+// O Mercado Pago cobra a tarifa dele sobre o total; ela sai da parte da Cactus.
+function calcularInscricao(preco, taxaServicoPct, taxaMp) {
+  const taxa = Math.round(preco * (Number(taxaServicoPct) || 0) / 100);
+  const total = preco + taxa;
+  const mp = Math.round(total * (taxaMp || 0));
+  return { valor_base: preco - mp, taxa_plataforma: taxa, taxa_mp: mp, total, preco };
+}
+const ehTreino = (d) => d && d.categoria === 'treino';
+const urlItem = (d) => `/${ehTreino(d) ? 'treino' : 'desafio'}/${d.slug}`;
 // Calcula o total para que o organizador receba o valor base inteiro.
 // O Mercado Pago cobra a taxa dele sobre o total pago; a taxa da plataforma é separada no split.
 // O preço do desafio é o valor final pago pelo atleta (igual no PIX e no cartão).
@@ -142,4 +152,4 @@ async function tabelaFrete() {
   return { origem: t.origem || 'PE', faixas, regioes: REGIAO_UF, ativo: Object.values(faixas).some((f) => f.valor != null) };
 }
 
-module.exports = { codigoComprovante, EMAIL_PROVISORIO, emailReal, FAIXAS_FRETE, REGIAO_UF, tabelaFrete, MODALIDADES, modalidade, termo, nomeAtiv, livre, pctMeta, textoMeta, brl, parseReais, taxas, calcular, hojeISO, dataBR, dataHoraBR, diasEntre, somarDias, periodoDe, fase, inscricoesAbertas, km, slugify, soDigitos, cpfValido, formatarCpf, formatarFone, linkWhats, iniciais, nomeCurto, csv, STATUS_ENTREGA };
+module.exports = { calcularInscricao, ehTreino, urlItem, codigoComprovante, EMAIL_PROVISORIO, emailReal, FAIXAS_FRETE, REGIAO_UF, tabelaFrete, MODALIDADES, modalidade, termo, nomeAtiv, livre, pctMeta, textoMeta, brl, parseReais, taxas, calcular, hojeISO, dataBR, dataHoraBR, diasEntre, somarDias, periodoDe, fase, inscricoesAbertas, km, slugify, soDigitos, cpfValido, formatarCpf, formatarFone, linkWhats, iniciais, nomeCurto, csv, STATUS_ENTREGA };

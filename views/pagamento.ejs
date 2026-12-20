@@ -16,7 +16,8 @@
   <% } %>
 
   <table class="resumo" style="margin-top:20px">
-    <tr class="total"><td>Inscrição</td><td><%= u.brl(insc.total) %></td></tr>
+    <% if (insc.taxa_plataforma > 0 && insc.total > insc.taxa_plataforma) { %><tr><td>Inscrição</td><td><%= u.brl(insc.total - insc.taxa_plataforma) %></td></tr><tr><td>Taxa de serviço</td><td><%= u.brl(insc.taxa_plataforma) %></td></tr><% } %>
+    <tr class="total"><td>Total</td><td><%= u.brl(insc.total) %></td></tr>
   </table>
 
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:20px">

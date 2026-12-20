@@ -58,7 +58,7 @@ router.get('/comprovante/:id/:codigo', async (req, res, next) => {
   try {
     const id = Number(req.params.id);
     if (!id || String(req.params.codigo).toUpperCase() !== u.codigoComprovante(id)) return res.status(404).render('erro', { titulo: 'Comprovante não encontrado', msg: 'Esse link de comprovante não é válido.' });
-    const c = await one(`SELECT i.*, at.nome, at.cpf, at.whatsapp, d.titulo, d.slug, d.meta_km, d.duracao_dias, d.modalidade AS mod_desafio
+    const c = await one(`SELECT i.*, at.nome, at.cpf, at.whatsapp, d.titulo, d.slug, d.meta_km, d.duracao_dias, d.modalidade AS mod_desafio, d.categoria, d.treino_data, d.treino_hora, d.local_nome
       FROM inscricoes i JOIN atletas at ON at.id = i.atleta_id JOIN desafios d ON d.id = i.desafio_id WHERE i.id = ?`, [id]);
     if (!c || c.status !== 'pago') return res.status(404).render('erro', { titulo: 'Comprovante não disponível', msg: 'O comprovante aparece quando o pagamento é confirmado.' });
     res.render('comprovante', { titulo: `Comprovante #${c.id}`, c, codigo: u.codigoComprovante(id) });
@@ -85,7 +85,9 @@ router.get('/', async (req, res, next) => {
     const peso = { abertas: 0, andamento: 1, 'em-breve': 2, aguardando: 3, encerrado: 4 };
     desafios.forEach((d) => { d.fase = u.fase(d); });
     desafios.sort((a, b) => peso[a.fase.chave] - peso[b.fase.chave]);
-    res.render('inicio', { titulo: 'Desafios virtuais', desafios });
+    const hoje = u.hojeISO();
+    const treinos = desafios.filter((d) => u.ehTreino(d) && d.treino_data >= hoje).sort((a, b) => (a.treino_data + a.treino_hora).localeCompare(b.treino_data + b.treino_hora));
+    res.render('inicio', { titulo: 'Desafios virtuais e treinos', desafios: desafios.filter((d) => !u.ehTreino(d)), treinos });
   } catch (e) { next(e); }
 });
 
@@ -111,7 +113,7 @@ router.get('/esqueci-senha', (req, res) => res.render('esqueci', { titulo: 'Esqu
 
 router.get('/minha-conta', precisaLogin, async (req, res, next) => {
   try {
-    const inscricoes = await q(`SELECT i.*, d.titulo, d.slug, d.meta_km, d.data_inicio, d.data_fim, d.capa_id, d.insc_inicio, d.insc_fim, d.publicado
+    const inscricoes = await q(`SELECT i.*, d.titulo, d.slug, d.meta_km, d.data_inicio, d.data_fim, d.capa_id, d.insc_inicio, d.insc_fim, d.publicado, d.categoria, d.treino_data, d.treino_hora, d.local_nome
       FROM inscricoes i JOIN desafios d ON d.id = i.desafio_id WHERE i.atleta_id = ? ORDER BY i.criado_em DESC`, [req.session.atletaId]);
     for (const i of inscricoes) { i.prog = await regras.progresso(i.id); i.fase = u.fase(i); }
     res.render('minha-conta', { titulo: 'Minha conta', inscricoes, stravaOn: strava.disponivel(), stravaConectado: await strava.conectado(req.session.atletaId) });
@@ -130,7 +132,7 @@ router.post('/minha-conta/senha', precisaLogin, async (req, res, next) => {
 
 // ---------- Página do desafio (abas) ----------
 const ABAS = ['visao', 'regulamento', 'medalha', 'ranking', 'avisos', 'meus-km', 'entrega'];
-router.get('/desafio/:slug', async (req, res, next) => {
+router.get(['/desafio/:slug', '/treino/:slug'], async (req, res, next) => {
   try {
     const desafio = await desafioPorSlug(req.params.slug, Boolean(req.session.adminId));
     if (!desafio) return res.status(404).render('erro', { titulo: 'Desafio não encontrado', msg: 'Esse desafio não existe ou ainda não foi publicado.' });
@@ -149,7 +151,8 @@ router.get('/desafio/:slug', async (req, res, next) => {
     if (insc) minhaPos = rank.find((r) => r.inscricao_id === insc.id) || null;
     const avisos = await q('SELECT * FROM avisos WHERE desafio_id = ? OR desafio_id IS NULL ORDER BY criado_em DESC LIMIT 30', [desafio.id]);
     const vagasEsgotadas = desafio.vagas && inscritos >= desafio.vagas;
-    res.render('desafio', {
+    if (u.ehTreino(desafio) && req.path.startsWith('/desafio/')) return res.redirect(301, req.originalUrl.replace('/desafio/', '/treino/'));
+    res.render(u.ehTreino(desafio) ? 'treino' : 'desafio', {
       titulo: desafio.titulo, desafio, aba, inscritos, insc, prog, atividades, rank, minhaPos, avisos,
       abertas: u.inscricoesAbertas(desafio) && !vagasEsgotadas, vagasEsgotadas,
       stravaOn: strava.disponivel(), stravaConectado: req.session.atletaId ? await strava.conectado(req.session.atletaId) : false,
@@ -162,9 +165,9 @@ router.get('/desafio/:slug', async (req, res, next) => {
 // ---------- Inscrição ----------
 async function precos() {
   const t = await u.taxas();
-  return { t, calc: (base) => ({ pix: u.calcular(base, t.plataforma, t.pix), cartao: u.calcular(base, t.plataforma, t.cartao) }) };
+  return { t, calc: (d) => ({ pix: u.calcularInscricao(d.valor_centavos, d.taxa_servico_pct, t.pix), cartao: u.calcularInscricao(d.valor_centavos, d.taxa_servico_pct, t.cartao) }) };
 }
-router.get('/desafio/:slug/inscrever', async (req, res, next) => {
+router.get(['/desafio/:slug/inscrever', '/treino/:slug/inscrever'], async (req, res, next) => {
   try {
     const desafio = await desafioPorSlug(req.params.slug);
     if (!desafio) return res.redirect('/');
@@ -179,15 +182,15 @@ router.get('/desafio/:slug/inscrever', async (req, res, next) => {
       return res.redirect(`/desafio/${desafio.slug}`);
     }
     const { calc } = await precos();
-    res.render('inscrever', { titulo: `Inscrição — ${desafio.titulo}`, desafio, valores: calc(desafio.valor_centavos), dados: {}, erro: null });
+    res.render('inscrever', { titulo: `Inscrição — ${desafio.titulo}`, desafio, valores: calc(desafio), dados: {}, erro: null });
   } catch (e) { next(e); }
 });
 
-router.post('/desafio/:slug/inscrever', async (req, res, next) => {
+router.post(['/desafio/:slug/inscrever', '/treino/:slug/inscrever'], async (req, res, next) => {
   const desafio = await desafioPorSlug(req.params.slug).catch(() => null);
   if (!desafio) return res.redirect('/');
   const { calc } = await precos();
-  const valores = calc(desafio.valor_centavos);
+  const valores = calc(desafio);
   const b = req.body;
   const erroTela = (msg) => res.status(400).render('inscrever', { titulo: `Inscrição — ${desafio.titulo}`, desafio, valores, dados: b, erro: msg });
   try {
@@ -217,7 +220,7 @@ router.post('/desafio/:slug/inscrever', async (req, res, next) => {
       cep: u.soDigitos(b.cep), rua: String(b.rua || '').trim(), numero: String(b.numero || '').trim(), complemento: String(b.complemento || '').trim(),
       bairro: String(b.bairro || '').trim(), cidade: String(b.cidade || '').trim(), uf: String(b.uf || '').trim().toUpperCase().slice(0, 2), referencia: String(b.referencia || '').trim(),
     };
-    if (end.cep.length !== 8 || !end.rua || !end.numero || !end.bairro || !end.cidade || end.uf.length !== 2) return erroTela('Preencha o endereço completo para a entrega da medalha.');
+    if (!u.ehTreino(desafio) && (end.cep.length !== 8 || !end.rua || !end.numero || !end.bairro || !end.cidade || end.uf.length !== 2)) return erroTela('Preencha o endereço completo para a entrega da medalha.');
 
     // 3. Valores conforme a forma de pagamento
     const metodo = 'pix'; // pagamento somente via PIX
@@ -276,7 +279,7 @@ router.get('/pagamento/:id', precisaLogin, async (req, res, next) => {
     if (insc.status === 'pago') return res.redirect(`/desafio/${insc.slug}?inscrito=1`);
     const { calc } = await precos();
     const desafio = await one('SELECT * FROM desafios WHERE id = ?', [insc.desafio_id]);
-    res.render('pagamento', { titulo: 'Pagamento', insc, valores: calc(desafio.valor_centavos), demo: await mp.modoDemo() });
+    res.render('pagamento', { titulo: 'Pagamento', insc, valores: calc(desafio), demo: await mp.modoDemo() });
   } catch (e) { next(e); }
 });
 router.get('/pagamento/:id/status', precisaLogin, async (req, res) => {
@@ -304,7 +307,7 @@ router.post('/pagamento/:id/trocar', precisaLogin, async (req, res, next) => {
     const desafio = await one('SELECT * FROM desafios WHERE id = ?', [insc.desafio_id]);
     if (!u.inscricoesAbertas(desafio)) { req.flash('erro', 'As inscrições deste desafio estão encerradas.'); return res.redirect('/minha-conta'); }
     const metodo = 'pix'; // pagamento somente via PIX
-    const v = (await precos()).calc(desafio.valor_centavos)[metodo];
+    const v = (await precos()).calc(desafio)[metodo];
     await run(`UPDATE inscricoes SET metodo = ?, valor_base = ?, taxa_plataforma = ?, taxa_mp = ?, total = ?, mp_payment_id = NULL, mp_preference_id = NULL, pix_qr = NULL, pix_copia = NULL WHERE id = ?`,
       [metodo, v.valor_base, v.taxa_plataforma, v.taxa_mp, v.total, insc.id]);
     const atleta = await one('SELECT * FROM atletas WHERE id = ?', [req.session.atletaId]);
@@ -324,7 +327,7 @@ router.post('/pagamento/:id/cancelar', precisaLogin, async (req, res, next) => {
 // ---------- Registro de km ----------
 async function inscricaoPaga(req) {
   const d = await desafioPorSlug(req.params.slug);
-  if (!d) return {};
+  if (!d || u.ehTreino(d)) return {}; // treino presencial não tem registro de km
   const insc = await one("SELECT * FROM inscricoes WHERE desafio_id = ? AND atleta_id = ? AND status = 'pago'", [d.id, req.session.atletaId]);
   return { d, insc };
 }
