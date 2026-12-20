@@ -15,7 +15,7 @@
     <td><%= d.duracao_dias %> dias<div class="dica">inscrições <%= u.dataBR(d.insc_inicio) %> – <%= u.dataBR(d.insc_fim) %></div></td>
     <% } %>
     <td><%= u.dataBR(d.insc_inicio) %> – <%= u.dataBR(d.insc_fim) %></td>
-    <td><%= u.brl(d.valor_centavos) %><div class="dica">+ <%= String(d.taxa_servico_pct ?? 0).replace('.', ',') %>% de taxa</div></td>
+    <td><%= u.brl(d.valor_centavos) %><div class="dica">+ <%= String(u.pctServico(d)).replace('.', ',') %>% de taxa (Impulso <%= String(d.taxa_servico_pct ?? 0).replace('.', ',') %>% · Cactus <%= String(d.taxa_org_pct ?? 0).replace('.', ',') %>%)</div></td>
     <td><%= d.pagos %><%= d.vagas ? ' / ' + d.vagas : '' %></td>
     <td><span class="selo-fase f-<%= d.fase.chave %>"><%= d.fase.rotulo %></span><% if (!d.publicado) { %><div><span class="st pendente" style="margin-top:6px">Rascunho</span></div><% } %></td>
     <td style="white-space:nowrap">

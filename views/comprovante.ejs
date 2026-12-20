@@ -23,9 +23,9 @@
       <% const per = u.periodoDe(c, c); %>
       <% if (per) { %><div><dt>Período</dt><dd><%= u.dataBR(per.inicio) %> a <%= u.dataBR(per.fim) %></dd></div><% } %>
       <% } %>
-      <% if (c.taxa_plataforma > 0 && c.total > c.taxa_plataforma) { %>
-      <div><dt>Inscrição</dt><dd><%= u.brl(c.total - c.taxa_plataforma) %></dd></div>
-      <div><dt>Taxa de serviço</dt><dd><%= u.brl(c.taxa_plataforma) %></dd></div>
+      <% if (u.taxaServicoInsc(c) > 0 && c.total > u.taxaServicoInsc(c)) { %>
+      <div><dt>Inscrição</dt><dd><%= u.brl(c.total - u.taxaServicoInsc(c)) %></dd></div>
+      <div><dt>Taxa de serviço</dt><dd><%= u.brl(u.taxaServicoInsc(c)) %></dd></div>
       <% } %>
       <div><dt>Valor pago</dt><dd><%= u.brl(c.total) %></dd></div>
       <div><dt>Forma de pagamento</dt><dd><%= c.metodo === 'manual' ? 'Confirmado pela organização' : 'PIX' %></dd></div>

@@ -29,7 +29,7 @@
       <div style="margin-top:22px;display:flex;gap:10px;flex-wrap:wrap">
         <% if (inscrito) { %><a class="btn lima" href="?aba=meus-km">+ Registrar km</a><% if (comprovante && marca.whatsapp) { %> <a class="btn zap" href="#comprovante">Enviar comprovante</a><% } %>
         <% } else if (insc && insc.status === 'pendente') { %><a class="btn lima" href="/pagamento/<%= insc.id %>">Concluir pagamento</a>
-        <% } else if (abertas) { %><a class="btn lima" href="/desafio/<%= desafio.slug %>/inscrever">Inscrever-se · <%= u.brl(desafio.valor_centavos) %><%= Number(desafio.taxa_servico_pct) > 0 ? ' + taxa de serviço' : '' %></a>
+        <% } else if (abertas) { %><a class="btn lima" href="/desafio/<%= desafio.slug %>/inscrever">Inscrever-se · <%= u.brl(desafio.valor_centavos) %><%= u.pctServico(desafio) > 0 ? ' + taxa de serviço' : '' %></a>
         <% } else if (vagasEsgotadas) { %><span class="btn claro" aria-disabled="true">Vagas esgotadas</span><% } %>
       </div><% } %>
     </div>
@@ -75,7 +75,7 @@
           <% if (per) { %><tr><td>Seu período</td><td><%= u.dataBR(per.inicio) %> a <%= u.dataBR(per.fim) %></td></tr><% } %>
           <tr><td>Inscrições</td><td>até <%= u.dataBR(desafio.insc_fim) %></td></tr>
           <% if (desafio.vagas) { %><tr><td>Vagas</td><td><%= Math.max(0, desafio.vagas - inscritos) %> restantes</td></tr><% } %>
-          <tr><td>Inscrição</td><td><%= u.brl(desafio.valor_centavos) %><%= Number(desafio.taxa_servico_pct) > 0 ? ' + taxa de serviço' : '' %></td></tr>
+          <tr><td>Inscrição</td><td><%= u.brl(desafio.valor_centavos) %><%= u.pctServico(desafio) > 0 ? ' + taxa de serviço' : '' %></td></tr>
           <tr><td>Medalha</td><td>enviada para o seu endereço</td></tr>
           <tr><td>Frete</td><td>à parte · calcule pelo CEP abaixo</td></tr>
         </table>

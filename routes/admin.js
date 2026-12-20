@@ -122,17 +122,19 @@ router.post(['/desafios/novo', '/desafios/:id/editar'], async (req, res, next) =
     grupo_whatsapp: null,
     categoria: (atual && atual.categoria) || (b.categoria === 'treino' ? 'treino' : 'desafio'),
     taxa_servico_pct: Number(String(b.taxa_servico_pct ?? '').replace(',', '.')),
+    taxa_org_pct: String(b.taxa_org_pct ?? '').trim() === '' ? 0 : Number(String(b.taxa_org_pct).replace(',', '.')),
     treino_data: b.treino_data || null, treino_hora: String(b.treino_hora || '').trim() || null,
     local_nome: String(b.local_nome || '').trim() || null, local_endereco: String(b.local_endereco || '').trim() || null,
     local_mapa: String(b.local_mapa || '').trim() || null,
   };
   const treino = d.categoria === 'treino';
   if (treino) { d.tipo = 'meta'; d.meta_km = 0; d.duracao_dias = 1; }
-  const volta = (erro) => render(res.status(400), 'desafio-form', { titulo: id ? 'Editar' : 'Novo', d: { ...d, valor_txt: b.valor, taxa_txt: b.taxa_servico_pct }, erro });
+  const volta = (erro) => render(res.status(400), 'desafio-form', { titulo: id ? 'Editar' : 'Novo', d: { ...d, valor_txt: b.valor, taxa_txt: b.taxa_servico_pct, taxa_org_txt: b.taxa_org_pct }, erro });
   try {
     if (!d.titulo) return volta(treino ? 'Dê um nome ao treino.' : 'Dê um nome ao desafio.');
     if (!treino && b.tipo !== 'livre' && !(d.meta_km > 0)) return volta('Informe a meta em km (ou escolha KM Livre).');
-    if (String(b.taxa_servico_pct ?? '').trim() === '' || !(d.taxa_servico_pct >= 0 && d.taxa_servico_pct <= 50)) return volta('Informe a taxa de serviço em % (de 0 a 50).');
+    if (String(b.taxa_servico_pct ?? '').trim() === '' || !(d.taxa_servico_pct >= 0 && d.taxa_servico_pct <= 50)) return volta('Informe a parte da Impulso na taxa de serviço, em % (de 0 a 50).');
+    if (!(d.taxa_org_pct >= 0 && d.taxa_org_pct <= 50)) return volta('A parte da organizadora na taxa de serviço precisa ser um % de 0 a 50.');
     if (treino) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d.treino_data || '')) return volta('Informe a data do treino.');
       if (!/^\d{2}:\d{2}$/.test(d.treino_hora || '')) return volta('Informe o horário do treino.');
@@ -156,7 +158,7 @@ router.post(['/desafios/novo', '/desafios/:id/editar'], async (req, res, next) =
     if (dup) return volta('Já existe um desafio com esse endereço. Mude o nome ou o endereço.');
     if (b.capa) d.capa_id = (await salvarImagem(b.capa)) || d.capa_id;
     if (b.medalha) d.medalha_id = (await salvarImagem(b.medalha)) || d.medalha_id;
-    const campos = ['slug', 'titulo', 'chamada', 'descricao', 'regulamento', 'medalha_texto', 'meta_km', 'valor_centavos', 'insc_inicio', 'insc_fim', 'data_inicio', 'data_fim', 'duracao_dias', 'modalidade', 'vagas', 'capa_id', 'medalha_id', 'publicado', 'grupo_whatsapp', 'categoria', 'taxa_servico_pct', 'treino_data', 'treino_hora', 'local_nome', 'local_endereco', 'local_mapa'];
+    const campos = ['slug', 'titulo', 'chamada', 'descricao', 'regulamento', 'medalha_texto', 'meta_km', 'valor_centavos', 'insc_inicio', 'insc_fim', 'data_inicio', 'data_fim', 'duracao_dias', 'modalidade', 'vagas', 'capa_id', 'medalha_id', 'publicado', 'grupo_whatsapp', 'categoria', 'taxa_servico_pct', 'taxa_org_pct', 'treino_data', 'treino_hora', 'local_nome', 'local_endereco', 'local_mapa'];
     const vals = campos.map((c) => (d[c] === undefined ? null : d[c]));
     if (id) {
       await run(`UPDATE desafios SET ${campos.map((c) => c + ' = ?').join(', ')} WHERE id = ?`, [...vals, id]);
@@ -199,8 +201,8 @@ router.get('/inscritos', async (req, res, next) => {
 router.get('/inscritos.csv', async (req, res, next) => {
   try {
     const rows = await filtrarInscritos(req.query);
-    const linhas = [['Inscrição', 'Desafio', 'Nome', 'CPF', 'E-mail', 'WhatsApp', 'Status', 'Pagamento', 'Valor líquido Cactus', 'Taxa de serviço', 'Taxa Mercado Pago', 'Total pago', 'Pago em', 'Km', 'Meta', 'Entrega', 'Rastreio', 'CEP', 'Rua', 'Número', 'Complemento', 'Bairro', 'Cidade', 'UF', 'Referência']];
-    rows.forEach((r) => linhas.push([r.id, r.titulo, r.nome, u.formatarCpf(r.cpf), r.email, u.formatarFone(r.whatsapp), r.status, r.metodo, u.brl(r.valor_base), u.brl(r.taxa_plataforma), u.brl(r.taxa_mp), u.brl(r.total), u.dataHoraBR(r.pago_em), u.km(r.prog.km), u.km(r.meta_km), u.STATUS_ENTREGA[r.entrega_status], r.rastreio, r.cep, r.rua, r.numero, r.complemento, r.bairro, r.cidade, r.uf, r.referencia]));
+    const linhas = [['Inscrição', 'Desafio', 'Nome', 'CPF', 'E-mail', 'WhatsApp', 'Status', 'Pagamento', 'Valor líquido Cactus', 'Taxa serviço (organizadora)', 'Taxa serviço (Impulso)', 'Taxa Mercado Pago', 'Total pago', 'Pago em', 'Km', 'Meta', 'Entrega', 'Rastreio', 'CEP', 'Rua', 'Número', 'Complemento', 'Bairro', 'Cidade', 'UF', 'Referência']];
+    rows.forEach((r) => linhas.push([r.id, r.titulo, r.nome, u.formatarCpf(r.cpf), r.email, u.formatarFone(r.whatsapp), r.status, r.metodo, u.brl(r.valor_base), u.brl(r.taxa_org), u.brl(r.taxa_plataforma), u.brl(r.taxa_mp), u.brl(r.total), u.dataHoraBR(r.pago_em), u.km(r.prog.km), u.km(r.meta_km), u.STATUS_ENTREGA[r.entrega_status], r.rastreio, r.cep, r.rua, r.numero, r.complemento, r.bairro, r.cidade, r.uf, r.referencia]));
     res.set('Content-Type', 'text/csv; charset=utf-8').set('Content-Disposition', 'attachment; filename="inscritos.csv"').send(u.csv(linhas));
   } catch (e) { next(e); }
 });
@@ -257,20 +259,20 @@ router.post('/inscritos/nova', async (req, res, next) => {
     const ex = await one('SELECT * FROM inscricoes WHERE desafio_id = ? AND atleta_id = ?', [d.id, atleta.id]);
     if (ex && ex.status === 'pago') return erro('Este atleta já está inscrito e pago neste desafio.');
 
-    const v = u.calcularInscricao(valor, d.taxa_servico_pct, 0);
+    const v = u.calcularInscricao(valor, d.taxa_servico_pct, 0, d.taxa_org_pct);
     const end = [u.soDigitos(b.cep), b.rua || '', b.numero || '', b.complemento || '', b.bairro || '', b.cidade || '', String(b.uf || '').toUpperCase().slice(0, 2), b.referencia || ''];
     const pago = Boolean(b.pago);
     const fim = u.somarDias(inicio, (d.duracao_dias || 1) - 1);
     let inscId;
     if (ex) {
       inscId = ex.id;
-      await run(`UPDATE inscricoes SET status = ?, metodo = 'manual', valor_base = ?, taxa_plataforma = ?, taxa_mp = 0, total = ?, cep = ?, rua = ?, numero = ?, complemento = ?, bairro = ?, cidade = ?, uf = ?, referencia = ?,
+      await run(`UPDATE inscricoes SET status = ?, metodo = 'manual', valor_base = ?, taxa_plataforma = ?, taxa_org = ?, taxa_mp = 0, total = ?, cep = ?, rua = ?, numero = ?, complemento = ?, bairro = ?, cidade = ?, uf = ?, referencia = ?,
         pago_em = ${pago ? "datetime('now')" : 'NULL'}, periodo_inicio = ?, periodo_fim = ? WHERE id = ?`,
-      [pago ? 'pago' : 'pendente', v.valor_base, v.taxa_plataforma, v.total, ...end, pago ? inicio : null, pago ? fim : null, inscId]);
+      [pago ? 'pago' : 'pendente', v.valor_base, v.taxa_plataforma, v.taxa_org, v.total, ...end, pago ? inicio : null, pago ? fim : null, inscId]);
     } else {
-      const r = await run(`INSERT INTO inscricoes (desafio_id, atleta_id, status, metodo, valor_base, taxa_plataforma, taxa_mp, total, cep, rua, numero, complemento, bairro, cidade, uf, referencia, pago_em, periodo_inicio, periodo_fim)
-        VALUES (?, ?, ?, 'manual', ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${pago ? "datetime('now')" : 'NULL'}, ?, ?)`,
-      [d.id, atleta.id, pago ? 'pago' : 'pendente', v.valor_base, v.taxa_plataforma, v.total, ...end, pago ? inicio : null, pago ? fim : null]);
+      const r = await run(`INSERT INTO inscricoes (desafio_id, atleta_id, status, metodo, valor_base, taxa_plataforma, taxa_org, taxa_mp, total, cep, rua, numero, complemento, bairro, cidade, uf, referencia, pago_em, periodo_inicio, periodo_fim)
+        VALUES (?, ?, ?, 'manual', ?, ?, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ${pago ? "datetime('now')" : 'NULL'}, ?, ?)`,
+      [d.id, atleta.id, pago ? 'pago' : 'pendente', v.valor_base, v.taxa_plataforma, v.taxa_org, v.total, ...end, pago ? inicio : null, pago ? fim : null]);
       inscId = r.lastId;
     }
     if (senha) req.session.novaSenha = senha;
@@ -300,7 +302,7 @@ router.post('/inscritos/lote', async (req, res, next) => {
     if (!(valor >= 0)) return tela({ erro: 'Valor inválido.' });
     const pago = Boolean(b.pago);
     const fim = u.somarDias(inicio, (d.duracao_dias || 1) - 1);
-    const v = u.calcularInscricao(valor, d.taxa_servico_pct, 0);
+    const v = u.calcularInscricao(valor, d.taxa_servico_pct, 0, d.taxa_org_pct);
     const criados = [];
     for (const nome of nomes) {
       const base = u.slugify(nome).replace(/-/g, '.').slice(0, 30) || 'atleta';
@@ -309,9 +311,9 @@ router.post('/inscritos/lote', async (req, res, next) => {
       const senha = String(crypto.randomInt(100000, 1000000));
       const r = await run('INSERT INTO atletas (nome, cpf, email, whatsapp, senha_hash, login, completar) VALUES (?, ?, ?, \'\', ?, ?, 1)',
         [nome, `L:${login}`, `${login}${u.EMAIL_PROVISORIO}`, await bcrypt.hash(senha, 10), login]);
-      const ri = await run(`INSERT INTO inscricoes (desafio_id, atleta_id, status, metodo, valor_base, taxa_plataforma, taxa_mp, total, pago_em, periodo_inicio, periodo_fim)
-        VALUES (?, ?, ?, 'manual', ?, ?, 0, ?, ${pago ? "datetime('now')" : 'NULL'}, ?, ?)`,
-      [d.id, r.lastId, pago ? 'pago' : 'pendente', v.valor_base, v.taxa_plataforma, v.total, pago ? inicio : null, pago ? fim : null]);
+      const ri = await run(`INSERT INTO inscricoes (desafio_id, atleta_id, status, metodo, valor_base, taxa_plataforma, taxa_org, taxa_mp, total, pago_em, periodo_inicio, periodo_fim)
+        VALUES (?, ?, ?, 'manual', ?, ?, ?, 0, ?, ${pago ? "datetime('now')" : 'NULL'}, ?, ?)`,
+      [d.id, r.lastId, pago ? 'pago' : 'pendente', v.valor_base, v.taxa_plataforma, v.taxa_org, v.total, pago ? inicio : null, pago ? fim : null]);
       criados.push({ nome, login, senha, inscId: ri.lastId });
     }
     const msg = (c) => `Olá, ${c.nome.split(' ')[0]}! Sua inscrição no desafio ${d.titulo} da Cactus Running está ${pago ? 'confirmada' : 'registrada'}.${pago ? ` Seu desafio começa em ${u.dataBR(inicio)} e vai até ${u.dataBR(fim)}.` : ''}\n\nAcesse ${siteUrl(req)}/entrar\nLogin: ${c.login}\nSenha: ${c.senha}\n\nNo primeiro acesso, complete seus dados (CPF, e-mail, WhatsApp e endereço para a medalha). Depois é só registrar seus km!`;
@@ -527,7 +529,8 @@ router.post('/envios/:id', async (req, res, next) => {
 // ---------- Financeiro ----------
 router.get('/financeiro', async (req, res, next) => {
   try {
-    const linhas = await q(`SELECT d.id, d.titulo, d.valor_centavos, d.taxa_servico_pct, d.categoria,
+    const linhas = await q(`SELECT d.id, d.titulo, d.valor_centavos, d.taxa_servico_pct, d.taxa_org_pct, d.categoria,
+        COALESCE(SUM(i.taxa_org), 0) AS org,
         COUNT(i.id) AS pagos,
         SUM(CASE WHEN i.metodo = 'pix' THEN 1 ELSE 0 END) AS pix,
         SUM(CASE WHEN i.metodo = 'cartao' THEN 1 ELSE 0 END) AS cartao,
@@ -535,7 +538,7 @@ router.get('/financeiro', async (req, res, next) => {
         COALESCE(SUM(i.taxa_mp), 0) AS mpago, COALESCE(SUM(i.total), 0) AS total
       FROM desafios d LEFT JOIN inscricoes i ON i.desafio_id = d.id AND i.status = 'pago'
       GROUP BY d.id ORDER BY d.data_inicio DESC`);
-    const tot = linhas.reduce((t, l) => { for (const k of ['pagos', 'cactus', 'plataforma', 'mpago', 'total']) t[k] = (t[k] || 0) + Number(l[k] || 0); return t; }, {});
+    const tot = linhas.reduce((t, l) => { for (const k of ['pagos', 'cactus', 'org', 'plataforma', 'mpago', 'total']) t[k] = (t[k] || 0) + Number(l[k] || 0); return t; }, {});
     render(res, 'financeiro', { titulo: 'Financeiro', linhas, tot, taxas: await u.taxas() });
   } catch (e) { next(e); }
 });

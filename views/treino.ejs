@@ -1,7 +1,7 @@
 <%- include('partials/topo') %>
 <%
   const inscrito = insc && insc.status === 'pago';
-  const comTaxa = Number(desafio.taxa_servico_pct) > 0 ? ' + taxa de serviço' : '';
+  const comTaxa = u.pctServico(desafio) > 0 ? ' + taxa de serviço' : '';
   const vagasRest = desafio.vagas ? Math.max(0, desafio.vagas - inscritos) : null;
   const diaSemana = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'][new Date(desafio.treino_data + 'T12:00:00').getDay()];
   const mapa = desafio.local_mapa || (desafio.local_endereco ? 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(desafio.local_nome + ', ' + desafio.local_endereco) : null);

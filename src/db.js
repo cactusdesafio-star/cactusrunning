@@ -77,6 +77,10 @@ async function migrar() {
     await db.execute('ALTER TABLE desafios ADD COLUMN taxa_servico_pct REAL');
     await db.execute('UPDATE desafios SET taxa_servico_pct = ? WHERE taxa_servico_pct IS NULL', [Number(process.env.TAXA_PLATAFORMA || '5')]);
   }
+  // Parte da taxa de serviço que fica com a organizadora
+  if (!colsD2.includes('taxa_org_pct')) await db.execute('ALTER TABLE desafios ADD COLUMN taxa_org_pct REAL NOT NULL DEFAULT 0');
+  const colsI2 = (await db.execute('PRAGMA table_info(inscricoes)')).rows.map((r) => r.name);
+  if (!colsI2.includes('taxa_org')) await db.execute('ALTER TABLE inscricoes ADD COLUMN taxa_org INTEGER NOT NULL DEFAULT 0');
   // Treinos presenciais usam a mesma tabela (categoria = 'treino')
   if (!colsD2.includes('categoria')) await db.execute("ALTER TABLE desafios ADD COLUMN categoria TEXT NOT NULL DEFAULT 'desafio'");
   for (const c of ['treino_data', 'treino_hora', 'local_nome', 'local_endereco', 'local_mapa']) {

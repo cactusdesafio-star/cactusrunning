@@ -59,12 +59,19 @@
       <div class="grade2">
         <% if (!treino) { %><div class="campo" id="campo-meta" <%- ehLivre ? 'hidden' : '' %>><label for="meta_km">Meta (km)</label><input id="meta_km" name="meta_km" inputmode="decimal" <%= ehLivre ? '' : 'required' %> value="<%= d.meta_km > 0 ? String(d.meta_km).replace('.', ',') : '' %>"></div><% } %>
         <div class="campo"><label for="valor">Valor da inscrição (R$)</label><input id="valor" name="valor" inputmode="decimal" required value="<%= d.valor_txt || (d.valor_centavos ? (d.valor_centavos/100).toFixed(2).replace('.', ',') : '44,99') %>" placeholder="44,99"></div>
-        <div class="campo"><label for="taxa_servico_pct">Taxa de serviço (%)</label><input id="taxa_servico_pct" name="taxa_servico_pct" inputmode="decimal" required value="<%= d.taxa_txt !== undefined ? d.taxa_txt : (d.taxa_servico_pct !== undefined && d.taxa_servico_pct !== null ? String(d.taxa_servico_pct).replace('.', ',') : '') %>" placeholder="Ex.: 10"></div>
       </div>
-      <p class="dica" id="taxa-previa" style="margin-top:0"></p>
+      <fieldset class="card" style="margin:4px 0 0;padding:14px 16px;border:1px solid var(--borda,#e3e6dc);box-shadow:none">
+        <legend style="font-weight:700;padding:0 6px">Taxa de serviço (paga pelo atleta)</legend>
+        <p class="dica" style="margin-top:0">Divida a taxa entre a Impulso e a organizadora. O atleta vê só o total, como "taxa de serviço".</p>
+        <div class="grade2">
+          <div class="campo"><label for="taxa_servico_pct">Impulso Esportivo (%)</label><input id="taxa_servico_pct" name="taxa_servico_pct" inputmode="decimal" required value="<%= d.taxa_txt !== undefined ? d.taxa_txt : (d.taxa_servico_pct !== undefined && d.taxa_servico_pct !== null ? String(d.taxa_servico_pct).replace('.', ',') : '') %>" placeholder="Ex.: 5"></div>
+          <div class="campo"><label for="taxa_org_pct">Organizadora — Cactus (%)</label><input id="taxa_org_pct" name="taxa_org_pct" inputmode="decimal" value="<%= d.taxa_org_txt !== undefined ? d.taxa_org_txt : (d.taxa_org_pct ? String(d.taxa_org_pct).replace('.', ',') : '0') %>" placeholder="Ex.: 5"></div>
+        </div>
+        <p class="dica" id="taxa-previa" style="margin:0"></p>
+      </fieldset>
       <div class="campo"><label for="vagas">Limite de vagas <span style="font-weight:400">(opcional)</span></label><input id="vagas" name="vagas" type="number" min="1" value="<%= d.vagas || '' %>"></div>
       <div class="campo"><label for="slug">Endereço da página</label><input id="slug" name="slug" value="<%= d.slug || '' %>" placeholder="gerado a partir do nome"><p class="dica">/<%= nomeItem %>/<b><%= d.slug || `nome-do-${nomeItem}` %></b></p></div>
-      <p class="dica" style="margin-top:0">O atleta paga o valor da inscrição <b>mais a taxa de serviço</b>, cobrada no ato da inscrição. Nos cards aparece "valor + taxa de serviço"; o valor da taxa só aparece no total, na hora de pagar. A taxa de serviço vai para a plataforma; a tarifa do Mercado Pago sai do valor da inscrição.</p>
+      <p class="dica" style="margin-top:0">O atleta paga o valor da inscrição <b>mais a taxa de serviço</b>, cobrada no ato da inscrição. Nos cards aparece "valor + taxa de serviço"; o valor da taxa só aparece no total, na hora de pagar. A parte da Impulso vai direto para a plataforma; a parte da organizadora fica com a Cactus. A tarifa do Mercado Pago sai da parte da Cactus.</p>
       <label style="display:flex;gap:10px;align-items:center;font-size:16px;color:var(--texto)"><input type="checkbox" name="publicado" value="1" style="width:22px;min-height:22px" <%= d.publicado ? 'checked' : '' %>> Publicar no site</label>
     </section>
     <section class="card">
@@ -80,14 +87,15 @@
 </form>
 <script>
 (function () {
-  const v = document.getElementById('valor'), t = document.getElementById('taxa_servico_pct'), out = document.getElementById('taxa-previa');
+  const v = document.getElementById('valor'), t = document.getElementById('taxa_servico_pct'), o = document.getElementById('taxa_org_pct'), out = document.getElementById('taxa-previa');
   const num = (x) => Number(String(x || '').replace(/\./g, '').replace(',', '.'));
   const brl = (c) => (c / 100).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
   const calc = () => {
-    const preco = Math.round(num(v.value) * 100), pct = Number(String(t.value || '').replace(',', '.'));
-    out.textContent = preco > 0 && pct >= 0 ? `Atleta paga ${brl(preco + Math.round(preco * pct / 100))} (${brl(preco)} + ${brl(Math.round(preco * pct / 100))} de taxa de serviço).` : '';
+    const preco = Math.round(num(v.value) * 100), pct = Number(String(t.value || '').replace(',', '.')), pctO = Number(String(o.value || '0').replace(',', '.'));
+    const ti = Math.round(preco * pct / 100), to = Math.round(preco * pctO / 100);
+    out.innerHTML = preco > 0 && pct >= 0 && pctO >= 0 ? `Atleta paga <b>${brl(preco + ti + to)}</b> (${brl(preco)} + ${brl(ti + to)} de taxa de serviço) · Impulso ${brl(ti)} · Cactus ${brl(to)}` : '';
   };
-  v.addEventListener('input', calc); t.addEventListener('input', calc); calc();
+  v.addEventListener('input', calc); t.addEventListener('input', calc); o.addEventListener('input', calc); calc();
 })();
 document.querySelectorAll('input[name=tipo]').forEach((r) => r.addEventListener('change', () => {
   const livre = document.querySelector('input[name=tipo]:checked').value === 'livre';

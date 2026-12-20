@@ -44,7 +44,7 @@
       <div class="pix-unico"><b>PIX</b><span>Pagamento somente via PIX · confirmação na hora</span></div>
       <table class="resumo" style="margin-top:16px">
         <tr><td>Inscrição</td><td><%= u.brl(valores.pix.preco) %></td></tr>
-        <% if (valores.pix.taxa_plataforma > 0) { %><tr><td>Taxa de serviço</td><td><%= u.brl(valores.pix.taxa_plataforma) %></td></tr><% } %>
+        <% if (valores.pix.taxa_servico > 0) { %><tr><td>Taxa de serviço</td><td><%= u.brl(valores.pix.taxa_servico) %></td></tr><% } %>
         <tr class="total"><td>Total</td><td><%= u.brl(valores.pix.total) %></td></tr>
       </table>
       <% if (!treino) { %>

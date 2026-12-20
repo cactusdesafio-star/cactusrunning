@@ -165,7 +165,7 @@ router.get(['/desafio/:slug', '/treino/:slug'], async (req, res, next) => {
 // ---------- Inscrição ----------
 async function precos() {
   const t = await u.taxas();
-  return { t, calc: (d) => ({ pix: u.calcularInscricao(d.valor_centavos, d.taxa_servico_pct, t.pix), cartao: u.calcularInscricao(d.valor_centavos, d.taxa_servico_pct, t.cartao) }) };
+  return { t, calc: (d) => ({ pix: u.calcularInscricao(d.valor_centavos, d.taxa_servico_pct, t.pix, d.taxa_org_pct), cartao: u.calcularInscricao(d.valor_centavos, d.taxa_servico_pct, t.cartao, d.taxa_org_pct) }) };
 }
 router.get(['/desafio/:slug/inscrever', '/treino/:slug/inscrever'], async (req, res, next) => {
   try {
@@ -230,13 +230,13 @@ router.post(['/desafio/:slug/inscrever', '/treino/:slug/inscrever'], async (req,
     let inscId;
     if (ex) {
       inscId = ex.id;
-      await run(`UPDATE inscricoes SET status = 'pendente', metodo = ?, valor_base = ?, taxa_plataforma = ?, taxa_mp = ?, total = ?,
+      await run(`UPDATE inscricoes SET status = 'pendente', metodo = ?, valor_base = ?, taxa_plataforma = ?, taxa_org = ?, taxa_mp = ?, total = ?,
         cep = ?, rua = ?, numero = ?, complemento = ?, bairro = ?, cidade = ?, uf = ?, referencia = ?, mp_payment_id = NULL, mp_preference_id = NULL, pix_qr = NULL, pix_copia = NULL WHERE id = ?`,
-      [metodo, v.valor_base, v.taxa_plataforma, v.taxa_mp, v.total, end.cep, end.rua, end.numero, end.complemento, end.bairro, end.cidade, end.uf, end.referencia, inscId]);
+      [metodo, v.valor_base, v.taxa_plataforma, v.taxa_org, v.taxa_mp, v.total, end.cep, end.rua, end.numero, end.complemento, end.bairro, end.cidade, end.uf, end.referencia, inscId]);
     } else {
-      const r = await run(`INSERT INTO inscricoes (desafio_id, atleta_id, metodo, valor_base, taxa_plataforma, taxa_mp, total, cep, rua, numero, complemento, bairro, cidade, uf, referencia)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [desafio.id, atletaId, metodo, v.valor_base, v.taxa_plataforma, v.taxa_mp, v.total, end.cep, end.rua, end.numero, end.complemento, end.bairro, end.cidade, end.uf, end.referencia]);
+      const r = await run(`INSERT INTO inscricoes (desafio_id, atleta_id, metodo, valor_base, taxa_plataforma, taxa_org, taxa_mp, total, cep, rua, numero, complemento, bairro, cidade, uf, referencia)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [desafio.id, atletaId, metodo, v.valor_base, v.taxa_plataforma, v.taxa_org, v.taxa_mp, v.total, end.cep, end.rua, end.numero, end.complemento, end.bairro, end.cidade, end.uf, end.referencia]);
       inscId = r.lastId;
     }
     const insc = await one('SELECT * FROM inscricoes WHERE id = ?', [inscId]);
@@ -308,8 +308,8 @@ router.post('/pagamento/:id/trocar', precisaLogin, async (req, res, next) => {
     if (!u.inscricoesAbertas(desafio)) { req.flash('erro', 'As inscrições deste desafio estão encerradas.'); return res.redirect('/minha-conta'); }
     const metodo = 'pix'; // pagamento somente via PIX
     const v = (await precos()).calc(desafio)[metodo];
-    await run(`UPDATE inscricoes SET metodo = ?, valor_base = ?, taxa_plataforma = ?, taxa_mp = ?, total = ?, mp_payment_id = NULL, mp_preference_id = NULL, pix_qr = NULL, pix_copia = NULL WHERE id = ?`,
-      [metodo, v.valor_base, v.taxa_plataforma, v.taxa_mp, v.total, insc.id]);
+    await run(`UPDATE inscricoes SET metodo = ?, valor_base = ?, taxa_plataforma = ?, taxa_org = ?, taxa_mp = ?, total = ?, mp_payment_id = NULL, mp_preference_id = NULL, pix_qr = NULL, pix_copia = NULL WHERE id = ?`,
+      [metodo, v.valor_base, v.taxa_plataforma, v.taxa_org, v.taxa_mp, v.total, insc.id]);
     const atleta = await one('SELECT * FROM atletas WHERE id = ?', [req.session.atletaId]);
     try { await gerarCobranca(await one('SELECT * FROM inscricoes WHERE id = ?', [insc.id]), atleta, desafio, res); }
     catch (e) { req.flash('erro', 'Não foi possível gerar o pagamento: ' + e.message); res.redirect(`/pagamento/${insc.id}`); }

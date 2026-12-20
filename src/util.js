@@ -17,12 +17,17 @@ async function taxas() {
 }
 // Inscrição com taxa de serviço por cima do preço (paga pelo atleta, toda para a Impulso).
 // O Mercado Pago cobra a tarifa dele sobre o total; ela sai da parte da Cactus.
-function calcularInscricao(preco, taxaServicoPct, taxaMp) {
+// Taxa de serviço = parte da Impulso (taxa_servico_pct) + parte da organizadora (taxa_org_pct).
+// O atleta vê só a soma, como "taxa de serviço". A parte da organizadora fica no líquido dela (valor_base).
+function calcularInscricao(preco, taxaServicoPct, taxaMp, taxaOrgPct) {
   const taxa = Math.round(preco * (Number(taxaServicoPct) || 0) / 100);
-  const total = preco + taxa;
+  const taxaOrg = Math.round(preco * (Number(taxaOrgPct) || 0) / 100);
+  const total = preco + taxa + taxaOrg;
   const mp = Math.round(total * (taxaMp || 0));
-  return { valor_base: preco - mp, taxa_plataforma: taxa, taxa_mp: mp, total, preco };
+  return { valor_base: preco + taxaOrg - mp, taxa_plataforma: taxa, taxa_org: taxaOrg, taxa_servico: taxa + taxaOrg, taxa_mp: mp, total, preco };
 }
+const pctServico = (d) => (Number(d && d.taxa_servico_pct) || 0) + (Number(d && d.taxa_org_pct) || 0);
+const taxaServicoInsc = (i) => (Number(i && i.taxa_plataforma) || 0) + (Number(i && i.taxa_org) || 0);
 const ehTreino = (d) => d && d.categoria === 'treino';
 const urlItem = (d) => `/${ehTreino(d) ? 'treino' : 'desafio'}/${d.slug}`;
 // Calcula o total para que o organizador receba o valor base inteiro.
@@ -152,4 +157,4 @@ async function tabelaFrete() {
   return { origem: t.origem || 'PE', faixas, regioes: REGIAO_UF, ativo: Object.values(faixas).some((f) => f.valor != null) };
 }
 
-module.exports = { calcularInscricao, ehTreino, urlItem, codigoComprovante, EMAIL_PROVISORIO, emailReal, FAIXAS_FRETE, REGIAO_UF, tabelaFrete, MODALIDADES, modalidade, termo, nomeAtiv, livre, pctMeta, textoMeta, brl, parseReais, taxas, calcular, hojeISO, dataBR, dataHoraBR, diasEntre, somarDias, periodoDe, fase, inscricoesAbertas, km, slugify, soDigitos, cpfValido, formatarCpf, formatarFone, linkWhats, iniciais, nomeCurto, csv, STATUS_ENTREGA };
+module.exports = { calcularInscricao, pctServico, taxaServicoInsc, ehTreino, urlItem, codigoComprovante, EMAIL_PROVISORIO, emailReal, FAIXAS_FRETE, REGIAO_UF, tabelaFrete, MODALIDADES, modalidade, termo, nomeAtiv, livre, pctMeta, textoMeta, brl, parseReais, taxas, calcular, hojeISO, dataBR, dataHoraBR, diasEntre, somarDias, periodoDe, fase, inscricoesAbertas, km, slugify, soDigitos, cpfValido, formatarCpf, formatarFone, linkWhats, iniciais, nomeCurto, csv, STATUS_ENTREGA };
